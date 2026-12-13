@@ -1306,6 +1306,9 @@ if ($orders) {
                         <p class="subtitle">ติดตามสถานะและประวัติการสั่งซื้อหนังสือของคุณทั้งหมดได้ที่นี่ พร้อมระบบคุ้มครองความปลอดภัยผ่าน Wanawan Escrow</p>
                     </div>
                 </div>
+                <?php if (($_GET['dispute'] ?? '') === 'opened'): ?>
+                    <div role="status" style="margin:0 0 16px;padding:12px 16px;border:1px solid #b9dde0;border-radius:10px;background:#eef8f8;color:#176272;font-weight:600">เปิดข้อพิพาทเรียบร้อยแล้ว ทีมงานจะตรวจสอบและแจ้งผลทางการแจ้งเตือน</div>
+                <?php endif; ?>
                 <nav class="tabs">
                     <?php 
                 $tabsDef = [

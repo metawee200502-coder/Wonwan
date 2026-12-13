@@ -510,7 +510,7 @@ if (!empty($_SESSION['user_id'])) {
                     <?php endif; ?>
 
                 </a>
-            <a href="#" class="msb-link">
+            <a href="/pages/policies.php#privacy" class="msb-link">
                 <span class="msb-link-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg></span> ความเป็นส่วนตัวและความปลอดภัย
             </a>
             </div>
@@ -546,12 +546,13 @@ if (!empty($_SESSION['user_id'])) {
             </a>
             <a href="/pages/book_genome.php" class="msb-link">
                 <span class="msb-link-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg></span> Book Genome
+            </a>
             </div>
         <?php endif; ?>
 
         <div class="msb-nav" style="padding-top: 10px; padding-bottom: 30px; border-top: 1px solid var(--border-color); margin-top: 15px;">
             <div class="msb-nav-group">ช่วยเหลือและข้อมูลระบบ</div>
-            <a href="#" class="msb-link">
+            <a href="/pages/policies.php#help" class="msb-link">
                 <span class="msb-link-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg></span> ศูนย์ช่วยเหลือและคำถามที่พบบ่อย
             </a>
             <a href="/pages/policies.php" class="msb-link">

@@ -62,6 +62,8 @@ if (!function_exists('wanawanSessionCookieOptions')) {
 
 if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
     ini_set('session.use_strict_mode', '1');
+    // เก็บ session ที่ไม่ได้ใช้งานไว้ 4 ชั่วโมง (ค่าเริ่มต้นของโฮสต์มักเป็น 24 นาที ทำให้หลุดระหว่างกรอกฟอร์ม)
+    ini_set('session.gc_maxlifetime', '14400');
     session_set_cookie_params(['lifetime' => 0] + wanawanSessionCookieOptions());
 } else {
     wanawanReissueSessionCookie();

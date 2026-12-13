@@ -1074,6 +1074,7 @@ foreach ($transactions as $t) {
                         <?php if(empty($bankAccounts)): ?>
 
                             <div style="color:#a33; margin-bottom:10px; font-size:14px;">ยังไม่มีบัญชีรับเงิน กรุณาเพิ่มบัญชีก่อนทำรายการ</div>
+                            <button type="button" class="btn btn-secondary" id="withdrawAddBank" style="width:100%">+ เพิ่มบัญชีรับเงิน</button>
                         <?php else: ?>
 
                             <select name="bank_account_id" required style="width:100%;padding:11px;border:1px solid #ccc;border-radius:7px;font-size:14px;font-family:inherit;background:#f9f9f9;">
@@ -1088,12 +1089,13 @@ foreach ($transactions as $t) {
                     </div>
                     <div class="field">
                         <label>จำนวนเงินที่ต้องการถอน (บาท)</label>
-                <input type="number" name="amount" step="0.01" min="0" data-max="<?=$wallet['available_balance']?>" required placeholder="0.00">
+                <input type="number" name="amount" step="0.01" min="0" data-max="<?=$wallet['available_balance']?>" required placeholder="0.00"<?= empty($bankAccounts) ? ' disabled' : '' ?>>
                         <p class="hint">ยอดเงินที่ถอนได้: ฿<?=number_format($wallet['available_balance'], 2)?> (ขั้นต่ำ 100 บาท)</p>
                     </div>
                     <div class="actions">
                 <button type="button" class="btn btn-secondary" id="closeWithdrawModal">ยกเลิก</button>
-                <button type="submit" class="btn btn-primary">ยืนยันการถอนเงิน</button>
+                <?php /* ยังไม่มีบัญชีรับเงิน: ปิดปุ่มยืนยัน (รายการแก้ไข SUS ข้อ 33) */ ?>
+                <button type="submit" class="btn btn-primary"<?= empty($bankAccounts) ? ' disabled title="กรุณาเพิ่มบัญชีรับเงินก่อน" style="opacity:.5;cursor:not-allowed"' : '' ?>>ยืนยันการถอนเงิน</button>
                     </div>
                 </form>
             </div>
@@ -1339,6 +1341,10 @@ document.getElementById('manageBankModal').onclick = function(e) {
 document.getElementById('openWithdrawModal').onclick = function() {
     document.getElementById('withdrawModal').classList.add('open');
 };
+document.getElementById('withdrawAddBank')?.addEventListener('click', () => {
+    document.getElementById('withdrawModal').classList.remove('open');
+    document.getElementById('manageBankModal').classList.add('open');
+});
 document.getElementById('closeWithdrawModal').onclick = function() {
     document.getElementById('withdrawModal').classList.remove('open');
 };

@@ -73,8 +73,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             $_SESSION['publisher_id'] = $publisher['publisher_id'];
                             header('Location: ../pages/dashboard.php');
                         } else {
-                            // ยังไม่มีข้อมูลสำนักพิมพ์ผูกกับ user นี้
-                            header('Location: ../pages/publisher_setup.php');
+                            // ยังไม่มีข้อมูลสำนักพิมพ์ผูกกับ user นี้ (เดิมพาไป publisher_setup.php ซึ่งไม่มีอยู่)
+                            session_destroy();
+                            header('Location: ../pages/login.php?error=no_store');
                         }
                         break;
 
@@ -99,8 +100,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             $_SESSION['shop_id'] = $shop['shop_id'];
                             header('Location: ../pages/dashboard.php');
                         } else {
-                            // ยังไม่มีข้อมูลร้านผูกกับ user นี้
-                            header('Location: ../pages/shop_setup.php');
+                            // ยังไม่มีข้อมูลร้านผูกกับ user นี้ (เดิมพาไป shop_setup.php ซึ่งไม่มีอยู่)
+                            session_destroy();
+                            header('Location: ../pages/login.php?error=no_store');
                         }
                         break;
 

@@ -5,6 +5,8 @@ if (empty($_SESSION['user_id'])) {
     exit();
 }
 require_once __DIR__ . '/../config/config.php';
+// มาจากปุ่ม "+ เพิ่มเล่มใหม่" ในหน้าเสนอแลก: โพสต์เสร็จแล้วพากลับไปเสนอแลกต่อได้
+$returnExchangeId = filter_input(INPUT_GET, 'return_exchange', FILTER_VALIDATE_INT) ?: 0;
 $errors = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $isbn = preg_replace('/[^0-9Xx]/', '', $_POST['isbn'] ?? '');
@@ -380,7 +382,11 @@ function old(string $key): string
                             </p>
                         </div>
                         <div style="display:flex; gap:10px; justify-content:center;">
+      <?php if ($returnExchangeId): ?>
+      <a href="/pages/exchange_request.php?exchange_id=<?= (int) $returnExchangeId ?>" class="publish" style="flex:1; text-decoration:none; display:flex; align-items:center; justify-content:center; padding:12px;">กลับไปเสนอแลก</a>
+      <?php else: ?>
       <a href="/pages/post_exchange.php" class="cancel" style="flex:1; display:flex; align-items:center; justify-content:center; padding:12px;">เพิ่มโพสต์ใหม่</a>
+      <?php endif; ?>
       <a href="/pages/book_detail.php?source=exchange&id=<?=$insertedExchangeId?>" class="publish" style="flex:1; text-decoration:none; display:flex; align-items:center; justify-content:center; padding:12px;">ดูโพสต์</a>
                         </div>
                     </div>

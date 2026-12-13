@@ -673,7 +673,7 @@ function erImage(?string $v): ?string
                             <div class="form-group">
                                 <div class="form-label-row">
           <label class="form-label">หนังสือที่คุณเสนอแลก</label>
-          <a href="/pages/add_exchange.php" class="add-new-btn">+ เพิ่มเล่มใหม่</a>
+          <a href="/pages/post_exchange.php?return_exchange=<?=(int)$exchangeId?>" class="add-new-btn">+ เพิ่มเล่มใหม่</a>
                                 </div>
                                 <select name="offered_exchange_id" class="custom-select">
                                     <option value="">ยังไม่ระบุ / ขอพูดคุยก่อน</option>

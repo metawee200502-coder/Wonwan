@@ -512,12 +512,25 @@ require_once __DIR__ . '/../config/config.php';
                     height: 85px;
                 }
                 .emotion-drawer.open {
-                    padding: 15px;
+                    padding: 12px 0;
                     max-height: 400px;
+                }
+                /* มือถือ: อารมณ์ด่วนเป็นแถวเดียวที่ปัดซ้าย-ขวาได้ ไม่กินพื้นที่แชท */
+                .emotion-chips {
+                    flex-wrap: nowrap;
+                    justify-content: flex-start;
+                    overflow-x: auto;
+                    padding: 2px 15px 6px;
+                    scroll-snap-type: x proximity;
+                    -webkit-overflow-scrolling: touch;
+                    touch-action: pan-x;
                 }
                 .chip {
                     font-size: 12px;
                     padding: 8px 14px;
+                    flex-shrink: 0;
+                    white-space: nowrap;
+                    scroll-snap-align: start;
                 }
                 .mood-orb {
                     width: 36px;
@@ -740,7 +753,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (title === 'ลิงก์สินค้า') return '';
                 return `<strong style="color: #a64364;">${title}</strong>`;
             }
-            return `<a href="${url}">${title}</a>`;
+            // ลิงก์อื่นที่ AI สร้างเอง: เปิดได้เฉพาะหน้าหนังสือในระบบ ไม่พาออกไปหน้าอื่น (เช่น เกี่ยวกับเรา/นโยบาย)
+            if (bookIdMatch) {
+                return `<a href="/pages/book_detail.php?id=${bookIdMatch[1]}&source=mood_match">${title}</a>`;
+            }
+            return `<strong style="color: #a64364;">${title}</strong>`;
         });
 
         return text;

@@ -316,6 +316,11 @@ if (!empty($_SESSION['user_id'])) {
                     <p style="color: var(--accent-red); text-align: center; margin-bottom: 15px; font-size: var(--text-xs);">
                     เข้าสู่ระบบผิดหลายครั้งเกินไป กรุณารอประมาณ 15 นาทีแล้วลองใหม่
                 </p>
+                <?php elseif (isset($_GET['error']) && $_GET['error'] === 'no_store'): ?>
+
+                    <p style="color: var(--accent-red); text-align: center; margin-bottom: 15px; font-size: var(--text-xs);">
+                    บัญชีนี้ยังไม่ได้ผูกกับร้านค้าหรือสำนักพิมพ์ กรุณาติดต่อผู้ดูแลระบบ
+                </p>
                 <?php elseif (isset($_GET['error']) && $_GET['error'] !== 'pending'): ?>
 
                     <p style="color: var(--accent-red); text-align: center; margin-bottom: 15px; font-size: var(--text-xs);">

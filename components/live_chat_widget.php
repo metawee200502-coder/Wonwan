@@ -701,4 +701,5 @@ window.wanawanChat = (function () {
     };
 })();
 </script>
+<script src="/assets/js/live-chat-avoid.js?v=<?= filemtime(__DIR__ . '/../assets/js/live-chat-avoid.js') ?>" defer></script>
 <!-- End Wanawan Live Support Floating Widget -->

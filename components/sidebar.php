@@ -202,3 +202,4 @@ if (!empty($_SESSION['user_id']) && isset($pdo)) {
 <?php endif;?>
 
 <?php require_once __DIR__ . '/live_chat_widget.php'; ?>
+<?php require __DIR__ . '/session_keepalive.php'; ?>

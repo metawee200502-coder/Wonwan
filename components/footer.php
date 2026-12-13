@@ -31,33 +31,29 @@
         <div class="footer-col">
             <h4>เกี่ยวกับเรา</h4>
             <ul>
-                <li><a href="#">About Us</a>
+                <li><a href="/pages/policies.php#about">เกี่ยวกับวนวรรณ</a>
                 </li>
-                <li><a href="#">Help Center</a>
-                </li>
-                <li><a href="#">Careers</a>
+                <li><a href="/pages/policies.php#help">ศูนย์ช่วยเหลือ / คำถามที่พบบ่อย</a>
                 </li>
             </ul>
         </div>
         <div class="footer-col">
             <h4>นโยบาย</h4>
             <ul>
-                <li><a href="#">Terms of Service</a>
+                <li><a href="/pages/policies.php#terms">ข้อกำหนดการใช้งาน</a>
                 </li>
-                <li><a href="#">Privacy Policy</a>
+                <li><a href="/pages/policies.php#privacy">นโยบายความเป็นส่วนตัว</a>
                 </li>
-                <li><a href="#">Refund Policy</a>
+                <li><a href="/pages/policies.php#refund">การคืนสินค้าและคืนเงิน</a>
                 </li>
             </ul>
         </div>
         <div class="footer-col">
             <h4>สำหรับผู้ใช้</h4>
             <ul>
-                <li><a href="#">Seller Center</a>
+                <li><a href="/pages/register_shop.php">เปิดร้านหนังสือ</a>
                 </li>
-                <li><a href="#">Merchant Guide</a>
-                </li>
-                <li><a href="#">Advertising</a>
+                <li><a href="/pages/policies.php#sellers">คู่มือผู้ขาย</a>
                 </li>
             </ul>
         </div>
@@ -71,3 +67,4 @@
 </footer>
 <script src="/assets/js/location_distance.js?v=4" defer></script>
 <?php require_once __DIR__ . '/live_chat_widget.php'; ?>
+<?php require __DIR__ . '/session_keepalive.php'; ?>

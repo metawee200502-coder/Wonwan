@@ -748,3 +748,9 @@
         border-radius: 0;
     }
 }
+
+/* ไอคอนผู้ช่วยหลบปุ่มในเนื้อหา: เก็บเข้าขอบขวา เหลือแถบให้กดเปิด (assets/js/live-chat-avoid.js) */
+#wanawan-live-chat-root.wanawan-peek {
+    transform: translateX(calc(100% - 14px));
+    opacity: 0.85;
+}

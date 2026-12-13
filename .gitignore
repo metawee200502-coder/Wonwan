@@ -35,3 +35,6 @@
 
 # ไฟล์ตั้งค่า editor
 *.code-workspace
+
+# ภาพหน้าจอก่อน/หลังแก้ไข UX (เก็บในเครื่อง ไม่ขึ้น git)
+ux_screenshots/

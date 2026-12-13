@@ -66,7 +66,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($error)) {
         $stmtUpdate = $pdo->prepare("UPDATE orders SET payout_status = 'disputed' WHERE order_id = ?");
         $stmtUpdate->execute([$order_id]);
 
-        header('Location: order_details.php?id=' . $order_id);
+        header('Location: /pages/orders.php?dispute=opened');
         exit();
     }
 }
@@ -215,7 +215,7 @@ $breadcrumbs = [
             <?php if (!empty($error)): ?>
 
                 <div class="alert-error"><?= htmlspecialchars($error) ?></div>
-                <a href="order_details.php?id=<?= $order_id ?>" class="btn-back">กลับไปหน้าออเดอร์</a>
+                <a href="/pages/orders.php" class="btn-back">กลับไปหน้าออเดอร์</a>
             <?php else: ?>
 
                 <?php if (!empty($submit_error)): ?>
