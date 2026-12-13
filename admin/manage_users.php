@@ -337,7 +337,7 @@ $shops = $stmt->fetchAll(PDO::FETCH_ASSOC);
                             $online = getOnlineStatus($user['last_active']);
                             $ban = getBanStatus($user);
                             $actual_avatar = $user['shop_profile'] ?? $user['profile_image'];
-                            $avatar = $actual_avatar ? '/pages/' . ltrim($actual_avatar, '/') : '/assets/image/default_avatar.svg';
+                            $avatar = wanawanImageUrl($actual_avatar, '/assets/image/default_avatar.svg');
                             $bizName = $user['biz_name'] ?? '-';
                         ?>
                         <tr>

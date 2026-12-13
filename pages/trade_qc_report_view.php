@@ -3,6 +3,7 @@ session_start();
 require_once __DIR__ . '/../config/config.php';
 
 if (empty($_SESSION['user_id'])) {
+    http_response_code(403);
     die("Unauthorized");
 }
 
@@ -18,6 +19,7 @@ $stmt->execute([$request_id, $viewer_id]);
 $reportToView = $stmt->fetch(PDO::FETCH_ASSOC);
 
 if (!$reportToView) {
+    http_response_code(404);
     die("ไม่พบรายงาน QC สำหรับคุณ");
 }
 

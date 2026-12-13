@@ -4,7 +4,7 @@ require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../includes/mailer.php';
 
 // Strict Access Control
-if (($_SESSION['email'] ?? '') !== 'admin1@wonwan') {
+if (!wanawanIsMasterAdmin()) {
     http_response_code(403);
     exit('Access Denied');
 }

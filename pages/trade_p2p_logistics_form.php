@@ -19,6 +19,7 @@ $q->execute([$requestId]);
 $req = $q->fetch(PDO::FETCH_ASSOC);
 
 if (!$req || !in_array($userId, [(int)$req['requester_id'], (int)$req['owner_id']], true)) {
+    http_response_code(403);
     exit('Unauthorized');
 }
 

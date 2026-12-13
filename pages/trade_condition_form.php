@@ -34,10 +34,12 @@ $isAdmin = ($_SESSION['role'] ?? '') === 'super_admin';
 $isReadonly = isset($_GET['readonly']) && $_GET['readonly'] == 1;
 
 if (!$request || (!$isAdmin && $request['requester_id'] != $userId && $request['target_owner_id'] != $userId)) {
+    http_response_code(403);
     die("Exchange Request not found or unauthorized.");
 }
 
 if (!$request) {
+    http_response_code(403);
     die("Exchange Request not found or unauthorized.");
 }
 

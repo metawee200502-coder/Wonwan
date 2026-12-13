@@ -44,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['role']    = $user['role'];
                 $_SESSION['email']   = $user['email'];
                 $_SESSION['display_name'] = $user['display_name'] ?: $user['email'];
-                $_SESSION['avatar'] = !empty($user['profile_image']) ? '/pages/' . ltrim($user['profile_image'], '/') : '';
+                $_SESSION['avatar'] = wanawanImageUrl($user['profile_image'] ?? null);
 
                 if (empty($user['latitude']) || empty($user['longitude'])) {
                     $_SESSION['needs_location'] = true;

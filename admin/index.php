@@ -147,12 +147,12 @@ foreach ($topSellers as $idx => &$ts) {
     if ($ts['seller_type'] === 'shop') {
         $info = $pdo->query("SELECT shop_name, profile_image FROM shops WHERE shop_id = " . (int)$ts['seller_id'])->fetch(PDO::FETCH_ASSOC);
         $ts['name'] = $info['shop_name'] ?? 'ร้านค้าไม่ทราบชื่อ';
-        $img = !empty($info['profile_image']) ? (strpos($info['profile_image'], 'http') === 0 ? $info['profile_image'] : '/' . ltrim($info['profile_image'], '/')) : null;
+        $img = !empty($info['profile_image']) ? wanawanImageUrl($info['profile_image']) : null;
         $ts['image'] = $img ?: 'https://ui-avatars.com/api/?name='.urlencode($ts['name']).'&background=random';
     } else {
         $info = $pdo->query("SELECT company_name, profile_image FROM publishers WHERE publisher_id = " . (int)$ts['seller_id'])->fetch(PDO::FETCH_ASSOC);
         $ts['name'] = $info['company_name'] ?? 'สำนักพิมพ์ไม่ทราบชื่อ';
-        $img = !empty($info['profile_image']) ? (strpos($info['profile_image'], 'http') === 0 ? $info['profile_image'] : '/' . ltrim($info['profile_image'], '/')) : null;
+        $img = !empty($info['profile_image']) ? wanawanImageUrl($info['profile_image']) : null;
         $ts['image'] = $img ?: 'https://ui-avatars.com/api/?name='.urlencode($ts['name']).'&background=random';
     }
     // Mock data for UI demonstration

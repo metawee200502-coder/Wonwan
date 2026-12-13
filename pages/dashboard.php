@@ -360,6 +360,8 @@ $dashboardTodos=[];if($dashboardPending)$dashboardTodos[]=['มีคำสั�
             display: flex;
             align-items: center;
             justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px 12px;
             margin-bottom: 16px;
         }
 
@@ -367,11 +369,14 @@ $dashboardTodos=[];if($dashboardPending)$dashboardTodos[]=['มีคำสั�
             font-size: var(--text-md);
             font-weight: 600;
             color: var(--text-dark);
+            flex-shrink: 0;
+            white-space: nowrap;
         }
 
         .chart-filters {
             display: flex;
             align-items: center;
+            flex-wrap: wrap;
             gap: 6px;
         }
 

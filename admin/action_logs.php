@@ -3,7 +3,7 @@ session_start();
 require_once __DIR__ . '/../config/config.php';
 
 // Strict Access Control for Master Admin Only
-if (($_SESSION['email'] ?? '') !== 'admin1@wonwan') {
+if (!wanawanIsMasterAdmin()) {
     http_response_code(403);
     exit('Access Denied');
 }

@@ -3,6 +3,36 @@ date_default_timezone_set('Asia/Bangkok');
 require_once __DIR__ . '/headers.php';
 require_once __DIR__ . '/csrf.php';
 require_once __DIR__ . '/external_notifications.php';
+
+// แปลงค่ารูปที่เก็บใน DB เป็น URL ที่เปิดได้
+// รองรับ: URL เต็ม (รูปจาก Google), path แบบขึ้นต้นด้วย / , 'pages/...', 'process/...', 'uploads/...' (เก็บใต้ pages/)
+if (!function_exists('wanawanImageUrl')) {
+    function wanawanImageUrl(?string $value, string $default = ''): string {
+        $value = trim(str_replace('\\', '/', (string)$value));
+        if ($value === '') return $default;
+        if (preg_match('#^https?://#i', $value) || str_starts_with($value, '/')) return $value;
+        if (str_starts_with($value, 'pages/') || str_starts_with($value, 'process/')) return '/' . $value;
+        if (str_starts_with($value, 'uploads/')) {
+            // ไฟล์เก่าบางส่วนอยู่ที่ /uploads/ ของ root แทน /pages/uploads/
+            $root = dirname(__DIR__);
+            if (!is_file($root . '/pages/' . $value) && is_file($root . '/' . $value)) return '/' . $value;
+            return '/pages/' . $value;
+        }
+        return '/pages/' . ltrim($value, '/');
+    }
+}
+
+// ผู้ดูแลระบบหลัก (Master Admin): ต้องเป็น super_admin จากตาราง users และใช้อีเมลที่กำหนด
+// sub-admin จากตาราง admins (user_id ขึ้นต้นด้วย ADMIN_) จะไม่ผ่านแม้อีเมลตรงกัน
+if (!defined('WANAWAN_MASTER_ADMIN_EMAIL')) define('WANAWAN_MASTER_ADMIN_EMAIL', 'admin1@wonwan');
+if (!function_exists('wanawanIsMasterAdmin')) {
+    function wanawanIsMasterAdmin(): bool {
+        return ($_SESSION['role'] ?? '') === 'super_admin'
+            && is_numeric($_SESSION['user_id'] ?? null)
+            && strcasecmp((string)($_SESSION['email'] ?? ''), WANAWAN_MASTER_ADMIN_EMAIL) === 0;
+    }
+}
+
 if (!function_exists('wanawanSellerName')) {
     function wanawanSellerName(?string $name, string $type): string {
         $name = trim((string)$name);

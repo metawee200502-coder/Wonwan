@@ -1,0 +1,15 @@
+# ไฟล์ส่วนตัว (เอกสารยืนยันตัวตน / สลิปโอนเงิน): ห้ามเปิดตรง
+# ทุกคำขอถูกส่งไปตรวจสิทธิ์ที่ /pages/secure_file.php (URL เดิมยังใช้ได้)
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^ /pages/secure_file.php?p=%{REQUEST_URI} [L]
+</IfModule>
+<IfModule !mod_rewrite.c>
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</IfModule>

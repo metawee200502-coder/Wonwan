@@ -458,6 +458,31 @@ if ($orders) {
                     $iconClass = 'store-icon shop';
                     $iconSvg = '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline>';
                 }
+
+                // ข้อมูลสำหรับ popup รายละเอียดคำสั่งซื้อ (openOrderDetail)
+                $orderJson = htmlspecialchars(json_encode([
+                    'id' => $o['order_id'],
+                    'number' => $o['order_number'],
+                    'state' => $state,
+                    'stateClass' => $stateClass,
+                    'seller' => implode(', ', array_values(array_unique(array_map('orderSellerName', $o['items'])))) ?: 'ร้านวนวรรณ',
+                    'buyer' => $o['shipping_name'],
+                    'phone' => $o['shipping_phone'],
+                    'address' => $o['shipping_address'],
+                    'courier' => $o['shipping_courier'] ?? '',
+                    'tracking' => $o['tracking_number'] ?? '',
+                    'subtotal' => (float)($o['subtotal'] ?? 0),
+                    'shipping_fee' => (float)($o['shipping_fee'] ?? 0),
+                    'total' => (float)($o['total_amount'] ?? 0),
+                    'paid_at' => $o['paid_at'] ?? '',
+                    'items' => array_map(fn($i) => [
+                        'title' => $i['title'] ?: 'หนังสือ',
+                        'author' => $i['author'] ?? '',
+                        'qty' => $i['quantity'],
+                        'price' => (float)$i['price_at_purchase'],
+                        'img' => orderImage($i['image_cover']) ?? '',
+                    ], $o['items']),
+                ], JSON_UNESCAPED_UNICODE), ENT_QUOTES);
             ?>
             <article class="order-card" onclick="openOrderDetail(this)" data-od='<?=$orderJson?>'>
                 <header class="order-head">

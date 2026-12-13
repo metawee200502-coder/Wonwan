@@ -24,7 +24,7 @@ try {
     $_SESSION['email'] = $user['email'];
     $_SESSION['display_name'] = $user['display_name'] ?: $user['email'];
     $profile = (string) ($user['profile_image'] ?? '');
-    $_SESSION['avatar'] = preg_match('#^https?://#i', $profile) ? $profile : ($profile !== '' ? '/pages/' . ltrim($profile, '/') : '');
+    $_SESSION['avatar'] = wanawanImageUrl($profile);
     $redirect = (string)($_SESSION['login_redirect'] ?? '');
     unset($_SESSION['login_redirect']);
     header('Location: ' . ($redirect !== '' && str_starts_with($redirect, '/') && !str_starts_with($redirect, '//') ? $redirect : '/pages/home.php'));

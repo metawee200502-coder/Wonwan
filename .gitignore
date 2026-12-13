@@ -3,3 +3,14 @@
 /config/mail.local.php
 /config/line.local.php
 /config/ai.local.php
+/config/db.local.php
+
+# ไฟล์ส่วนตัวที่ผู้ใช้อัปโหลด (บัตรประชาชน เอกสารบริษัท สลิปโอนเงิน): ห้ามเข้า git
+/pages/uploads/id_documents/*
+/pages/uploads/payment_slips/*
+/pages/uploads/payments/*
+/uploads/id_documents/*
+/uploads/payments/*
+/uploads/publisher_documents/*
+/process/uploads/publisher_documents/*
+!.htaccess

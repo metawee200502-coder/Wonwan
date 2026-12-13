@@ -14,7 +14,7 @@ $q->execute([$requestId]);
 $request = $q->fetch(PDO::FETCH_ASSOC);
 
 if(!$request) exit('ไม่พบคำขอ');
-if($userId !== (int)$request['owner_id'] && $userId !== (int)$request['requester_id']) exit('ไม่มีสิทธิ์เข้าถึง');
+if($userId !== (int)$request['owner_id'] && $userId !== (int)$request['requester_id']) { http_response_code(403); exit('ไม่มีสิทธิ์เข้าถึง'); }
 
 $isOwner = ((int)$request['owner_id'] === $userId);
 $partnerId = $isOwner ? (int)$request['requester_id'] : (int)$request['owner_id'];
