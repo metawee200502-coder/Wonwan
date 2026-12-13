@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once '../config/config.php';
+require_once __DIR__ . '/../config/login_throttle.php';
 
 // ตรวจ base path: vhost → '' | subdirectory (ngrok/localhost) → '/wanawan_project'
 $_scriptName = $_SERVER['SCRIPT_NAME'] ?? '';
@@ -8,8 +9,14 @@ $_basePath   = str_contains($_scriptName, '/wanawan_project/') ? '/wanawan_proje
 $_loginUrl   = $_basePath . '/pages/login.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $email = trim($_POST['email']);
-    $password = $_POST['password'];
+    $email = trim((string)($_POST['email'] ?? ''));
+    $password = (string)($_POST['password'] ?? '');
+
+    // ล็อกอินผิดบ่อยเกินไป ให้รอสักครู่ก่อน (กัน brute force)
+    if (wanawanLoginIsBlocked($pdo, $email)) {
+        header('Location: ' . $_loginUrl . '?error=too_many');
+        exit;
+    }
 
     try {
         // ดึงข้อมูลผู้ใช้ (รองรับทั้งอีเมลและ Username)
@@ -29,7 +36,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             // ตรวจสอบรหัสผ่าน
             if (password_verify($password, $user['password_hash'])) {
-                // ล็อกอินสำเร็จ
+                // ล็อกอินสำเร็จ: ออก session id ใหม่ กัน session fixation
+                wanawanLoginClearFailures($pdo, $email);
+                session_regenerate_id(true);
+                wanawanReissueSessionCookie();
                 $_SESSION['user_id'] = $user['user_id'];
                 $_SESSION['role']    = $user['role'];
                 $_SESSION['email']   = $user['email'];
@@ -111,6 +121,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 exit();
             } else {
+                wanawanLoginRecordFailure($pdo, $email);
                 header('Location: ' . $_loginUrl . '?error=wrong_password');
                 exit;
             }
@@ -127,6 +138,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 
                 if (password_verify($password, $adminUser['password_hash'])) {
+                    wanawanLoginClearFailures($pdo, $email);
+                    session_regenerate_id(true);
+                    wanawanReissueSessionCookie();
                     $_SESSION['user_id'] = 'ADMIN_' . $adminUser['admin_id'];
                     $_SESSION['role']    = 'super_admin';
                     $_SESSION['email']   = $adminUser['email'];
@@ -136,16 +150,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     header("Location: ../admin/index.php");
                     exit;
                 } else {
+                    wanawanLoginRecordFailure($pdo, $email);
                     header('Location: ' . $_loginUrl . '?error=wrong_password');
                     exit;
                 }
             } else {
+                wanawanLoginRecordFailure($pdo, $email);
                 header('Location: ' . $_loginUrl . '?error=not_found');
                 exit;
             }
         }
     } catch (PDOException $e) {
-        die("เกิดข้อผิดพลาด: " . $e->getMessage());
+        // ไม่แสดงรายละเอียด error ของฐานข้อมูลให้ผู้ใช้เห็น
+        error_log('[process_login] ' . $e->getMessage());
+        http_response_code(500);
+        die('เกิดข้อผิดพลาดในระบบ กรุณาลองใหม่อีกครั้ง');
     }
 }
 ?>

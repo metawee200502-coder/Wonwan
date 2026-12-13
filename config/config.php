@@ -1,5 +1,6 @@
 <?php
 date_default_timezone_set('Asia/Bangkok');
+require_once __DIR__ . '/headers.php';
 require_once __DIR__ . '/external_notifications.php';
 if (!function_exists('wanawanSellerName')) {
     function wanawanSellerName(?string $name, string $type): string {
@@ -52,10 +53,21 @@ if (!function_exists('wanawanChatNotify')) {
         wanawanNotifyUser($pdo, $recipientId, $title, $message, 'chat', ['chat_conversation_id' => $conversationId]);
     }
 }
+// ค่าเชื่อมต่อฐานข้อมูล: ถ้ามี config/db.local.php (ตัวอย่าง db.local.php.example) จะใช้ค่าจากไฟล์นั้น
+// ถ้าไม่มี จะใช้ค่าเดิมสำหรับเครื่อง Laragon
 $host = 'localhost';
 $dbname = 'wanawan_db';
 $db_user = 'root';
 $db_pass = '';
+if (is_file(__DIR__ . '/db.local.php')) {
+    $__dbCfg = require __DIR__ . '/db.local.php';
+    if (is_array($__dbCfg)) {
+        $host = $__dbCfg['host'] ?? $host;
+        $dbname = $__dbCfg['dbname'] ?? $dbname;
+        $db_user = $__dbCfg['user'] ?? $db_user;
+        $db_pass = $__dbCfg['pass'] ?? $db_pass;
+    }
+}
  
 try {
     $pdo = new PDO("mysql:host=$host;dbname=$dbname;charset=utf8mb4", $db_user, $db_pass);

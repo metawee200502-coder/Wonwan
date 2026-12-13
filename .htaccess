@@ -60,8 +60,8 @@ Options -Indexes
     ExpiresByType font/woff                 "access plus 1 year"
     ExpiresByType font/woff2                "access plus 1 year"
 
-    # HTML – 1 ชั่วโมง พร้อม revalidate ด้วย ETag (ตามข้อเสนอแนะ)
-    ExpiresByType text/html                 "access plus 1 hour"
+    # HTML ไม่ตั้ง Expires: หน้า PHP กำหนด Cache-Control เองใน config/headers.php
+    # (private, no-store) เพื่อไม่ให้ข้อมูลส่วนตัวค้างใน cache
 </IfModule>
 
 # ─── Cache-Control Headers (immutable สำหรับ static files) ────────────────────
@@ -71,9 +71,10 @@ Options -Indexes
         Header set Cache-Control "public, max-age=31536000, immutable"
     </FilesMatch>
 
-    # HTML pages: max-age=3600 + must-revalidate + ETag (ยกเว้น API และ handler ต่างๆ)
+    # หน้า PHP: ถ้า PHP ไม่ได้ส่ง Cache-Control มาเอง ให้ใช้ค่าปลอดภัยเป็นค่าเริ่มต้น
+    # (ไม่ใช้ "set" เพื่อไม่ทับค่าที่ PHP กำหนด เช่น หน้าดาวน์โหลดไฟล์ export)
     <FilesMatch "\.php$">
-        Header set Cache-Control "public, max-age=3600, must-revalidate"
+        Header setifempty Cache-Control "private, no-store, no-cache, must-revalidate, max-age=0"
     </FilesMatch>
 
     # API และ Realtime endpoints: ห้ามแคชเด็ดขาด
