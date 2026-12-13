@@ -92,7 +92,8 @@ try {
     ");
     $newestBooks = $newestStmt->fetchAll(PDO::FETCH_ASSOC);
 
-    // หนังสือเข้าใหม่ล่าสุด 10 อันดับ: รวมทุกหมวดหมู่และทุกประเภทหนังสือที่พร้อมขาย
+    // 10 อันดับหนังสือขายดี: เรียงตามจำนวนที่สั่งซื้อจริง (ไม่นับคำสั่งซื้อที่ยกเลิก/ล้มเหลว) ถ้าเท่ากันให้เล่มใหม่กว่าขึ้นก่อน
+    // เดิมเรียงตามวันที่เข้าใหม่แต่แสดง "สั่งซื้อแล้ว N เล่ม" ทำให้ลำดับดูสลับกับยอดขาย (รายการแก้ไข SUS ข้อ 22)
     $topStmt = $pdo->query("SELECT b.book_id,b.title,b.author,b.price,b.image_cover,b.seller_type,b.seller_id,
         COALESCE((SELECT SUM(oi.quantity) FROM order_items oi INNER JOIN orders o ON o.order_id=oi.order_id WHERE oi.book_id=b.book_id AND o.payment_status NOT IN ('cancelled','failed')),0) AS sold_count,
         COALESCE(p.company_name,s.shop_name,NULLIF(u.display_name,''),u.email,'ผู้ขายวนวรรณ') AS seller_name
@@ -101,7 +102,7 @@ try {
         LEFT JOIN shops s ON b.seller_type='shop' AND s.shop_id=b.seller_id
         LEFT JOIN users u ON b.seller_type='user' AND u.user_id=b.seller_id
         WHERE b.status='available' AND (b.seller_type='user' OR (b.seller_type='publisher' AND p.status='approved') OR (b.seller_type='shop' AND s.status='approved'))
-        ORDER BY b.created_at DESC,b.book_id DESC
+        ORDER BY sold_count DESC,b.created_at DESC,b.book_id DESC
         LIMIT 10");
     $topBooks = $topStmt->fetchAll(PDO::FETCH_ASSOC);
     foreach ($topBooks as &$topBook) {
@@ -1004,7 +1005,7 @@ try {
                             </div>
                         </div>
                     </div>
-                    <div class="hero-img-box" aria-label="10 อันดับหนังสือเข้าใหม่">
+                    <div class="hero-img-box" aria-label="10 อันดับหนังสือขายดี">
                         <?php if ($topBooks): ?>
 
                             <?php foreach ($topBooks as $index => $topBook): ?>
@@ -1016,7 +1017,7 @@ try {
                                  alt="ปกหนังสือ <?= htmlspecialchars($topBook['title']) ?>">
                         </div>
                                     <div class="top-book-detail">
-                                        <span class="top-book-rank">เข้าใหม่ #<?= $index + 1 ?></span>
+                                        <span class="top-book-rank">ขายดีอันดับ <?= $index + 1 ?></span>
                                         <h3><?= htmlspecialchars($topBook['title']) ?></h3>
                                         <p class="top-book-author"><?= htmlspecialchars($topBook['author'] ?: 'ไม่ระบุผู้เขียน') ?></p>
                                         <p class="top-book-store"><?= htmlspecialchars($topBook['seller_name']) ?></p>
@@ -1026,17 +1027,17 @@ try {
                                 </a>
                             <?php endforeach; ?>
 
-                            <div class="top-book-dots" aria-label="เลือกหนังสือเข้าใหม่">
+                            <div class="top-book-dots" aria-label="เลือกหนังสือขายดี">
                                 <?php foreach ($topBooks as $index => $topBook): ?>
 
                                     <button class="top-book-dot <?= $index === 0 ? 'active' : '' ?>" type="button"
-                                data-slide="<?= $index ?>" aria-label="แสดงหนังสือเข้าใหม่อันดับ <?= $index + 1 ?>"></button>
+                                data-slide="<?= $index ?>" aria-label="แสดงหนังสือขายดีอันดับ <?= $index + 1 ?>"></button>
                                 <?php endforeach; ?>
 
                             </div>
                         <?php else: ?>
 
-                            <div class="top-book-empty">ยังไม่มีหนังสือเข้าใหม่</div>
+                            <div class="top-book-empty">ยังไม่มีหนังสือขายดี</div>
                         <?php endif; ?>
 
                     </div>

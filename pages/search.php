@@ -6,6 +6,31 @@ require_once __DIR__ . '/../config/book_merchandising.php';
 $keyword = trim((string) ($_GET['q'] ?? ''));
 $requestedType = (string) ($_GET['type'] ?? 'all');
 $type = in_array($requestedType, ['all', 'new', 'used', 'exchange'], true) ? $requestedType : 'all';
+// ตัวกรองหมวดหมู่ (รายการแก้ไข SUS ข้อ 8): ใช้ได้ทั้งตอนมีคำค้นและเลือกดูตามหมวดอย่างเดียว
+$category = trim((string) ($_GET['category'] ?? ''));
+$categories = $pdo
+    ->query(
+        "SELECT category FROM (
+            SELECT category FROM books WHERE status='available' AND category IS NOT NULL AND category<>''
+            UNION ALL
+            SELECT category FROM exchanges WHERE status<>'hidden' AND category IS NOT NULL AND category<>''
+        ) c GROUP BY category ORDER BY COUNT(*) DESC, category"
+    )
+    ->fetchAll(PDO::FETCH_COLUMN);
+if (!in_array($category, $categories, true)) {
+    $category = '';
+}
+$hasFilters = $type !== 'all' || $category !== '';
+/** ลิงก์ไปหน้าค้นหาโดยคงค่าที่เลือกไว้ แล้วเปลี่ยนเฉพาะค่าที่ส่งมา */
+function searchUrl(array $change): string
+{
+    global $keyword, $type, $category;
+    $query = array_filter(
+        array_merge(['q' => $keyword, 'type' => $type, 'category' => $category], $change),
+        fn($value) => $value !== '' && $value !== 'all'
+    );
+    return '/pages/search.php' . ($query ? '?' . http_build_query($query) : '');
+}
 $breadcrumbs = [['label' => 'หน้าหลัก', 'url' => '/pages/home.php'], ['label' => 'ผลการค้นหา', 'url' => '']];
 $books = [];
 $exchanges = [];
@@ -16,12 +41,16 @@ function searchImage(?string $value): ?string
     return $url === '' ? null : $url;
 }
 
-if ($keyword !== '') {
+if ($keyword !== '' || $category !== '') {
     $like = '%' . $keyword . '%';
     if ($type !== 'exchange') {
         $bookWhere =
             "b.status='available' AND (b.seller_type='user' OR (b.seller_type='publisher' AND p.status='approved') OR (b.seller_type='shop' AND s.status='approved')) AND (b.title LIKE ? OR b.author LIKE ? OR b.isbn LIKE ? OR b.isbn_13 LIKE ? OR b.publisher_name LIKE ?)";
         $params = [$like, $like, $like, $like, $like];
+        if ($category !== '') {
+            $bookWhere .= ' AND b.category=?';
+            $params[] = $category;
+        }
         if ($type === 'new') {
             $bookWhere .= " AND (b.book_type='new' OR b.condition_level='new')";
         } elseif ($type === 'used') {
@@ -40,8 +69,11 @@ if ($keyword !== '') {
     if (in_array($type, ['all', 'exchange'], true)) {
         $stmt = $pdo->prepare("SELECT e.* FROM exchanges e WHERE e.status<>'hidden'
             AND (e.title LIKE ? OR e.author LIKE ? OR e.isbn LIKE ? OR e.category LIKE ?)
+            " . ($category !== '' ? 'AND e.category=? ' : '') . "
             ORDER BY CASE WHEN e.title=? THEN 0 WHEN e.title LIKE ? THEN 1 ELSE 2 END,e.created_at DESC,e.exchange_id DESC LIMIT 40");
-        $stmt->execute([$like, $like, $like, $like, $keyword, $keyword . '%']);
+        $stmt->execute(
+            array_merge([$like, $like, $like, $like], $category !== '' ? [$category] : [], [$keyword, $keyword . '%'])
+        );
         $exchanges = $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 }
@@ -121,6 +153,51 @@ $totalResults = count($books) + count($exchanges);
                 color: #fff;
                 border-color: #d18aa7;
             }
+            .search-filters {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 12px 18px;
+                margin-bottom: 30px;
+            }
+            .search-filters .search-tabs {
+                margin-bottom: 0;
+            }
+            .search-category {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+            .search-category label {
+                color: var(--secondary-color);
+                font-weight: 600;
+            }
+            .search-category select {
+                height: 40px;
+                min-width: 190px;
+                border: 1px solid #d8c9c5;
+                border-radius: 20px;
+                padding: 0 14px;
+                font: inherit;
+                background: #fff;
+            }
+            .search-clear,
+            .search-empty-action {
+                color: #a54e70;
+                font-weight: 600;
+            }
+            .search-empty-action {
+                display: inline-block;
+                margin-top: 16px;
+                padding: 10px 22px;
+                border-radius: 22px;
+                background: #d18aa7;
+                color: #fff;
+                text-decoration: none;
+            }
+            .search-empty span {
+                display: block;
+            }
             .result-section {
                 margin-top: 34px;
             }
@@ -199,21 +276,47 @@ $totalResults = count($books) + count($exchanges);
         <?php require __DIR__.'/../components/header.php';?>
         <main class="search-page">
             <h1 class="search-heading">ค้นหาหนังสือ</h1>
-            <?php if($keyword!==''):?>
-                <p class="search-summary">พบ <?=number_format($totalResults)?> รายการสำหรับ “<?=htmlspecialchars($keyword)?>”</p>
+            <?php if($keyword!==''||$category!==''):?>
+                <p class="search-summary">พบ <?=number_format($totalResults)?> รายการ<?=$keyword!==''?' สำหรับ “'.htmlspecialchars($keyword).'”':''?><?=$category!==''?' ในหมวด “'.htmlspecialchars($category).'”':''?></p>
             <?php else:?>
-                <p class="search-summary">ค้นหาจากชื่อหนังสือ ผู้เขียน ISBN หรือสำนักพิมพ์</p>
+                <p class="search-summary">พิมพ์คำค้นในช่องค้นหาด้านบน (ชื่อหนังสือ ผู้เขียน ISBN หรือสำนักพิมพ์) หรือเลือกหมวดหมู่ด้านล่าง</p>
             <?php endif;?>
-            <form class="search-form" method="get"><input name="q" value="<?=htmlspecialchars($keyword)?>" placeholder="ค้นหาตามชื่อเรื่อง ผู้เขียน หรือ ISBN..." required><input type="hidden" name="type" value="<?=htmlspecialchars($type)?>"><button>ค้นหา</button>
-            </form>
-            <nav class="search-tabs">
-                <?php foreach(['all'=>'ทั้งหมด','new'=>'หนังสือมือหนึ่ง','used'=>'หนังสือมือสอง','exchange'=>'แลกเปลี่ยน'] as $key=>$label):?><a class="<?=$type===$key?'active':''?>" href="?q=<?=urlencode($keyword)?>&amp;type=<?=$key?>"><?=$label?></a><?php endforeach;?>
-            </nav>
-            <?php if($keyword===''):?>
-                <div class="search-empty"><strong>กำลังมองหาหนังสือเล่มไหนอยู่คะ?</strong><span>พิมพ์ชื่อเรื่อง ผู้เขียน หรือ ISBN ในช่องค้นหาได้เลย</span>
+            <?php /* ใช้ช่องค้นหาบนแถบด้านบนช่องเดียว (ข้อ 11) ส่วนนี้เป็นตัวกรอง: ประเภท + หมวดหมู่ + ล้างตัวกรอง (ข้อ 8, 9) */ ?>
+            <div class="search-filters">
+                <nav class="search-tabs" aria-label="ประเภทหนังสือ">
+                    <?php foreach(['all'=>'ทั้งหมด','new'=>'หนังสือมือหนึ่ง','used'=>'หนังสือมือสอง','exchange'=>'แลกเปลี่ยน'] as $key=>$label):?>
+                        <a class="<?=$type===$key?'active':''?>" href="<?=htmlspecialchars(searchUrl(['type'=>$key]))?>"<?=$type===$key?' aria-current="true"':''?>><?=$label?></a>
+                    <?php endforeach;?>
+                </nav>
+                <form class="search-category" method="get" action="/pages/search.php">
+                    <input type="hidden" name="q" value="<?=htmlspecialchars($keyword)?>">
+                    <input type="hidden" name="type" value="<?=htmlspecialchars($type)?>">
+                    <label for="searchCategory">หมวดหมู่</label>
+                    <select id="searchCategory" name="category" onchange="this.form.submit()">
+                        <option value="">ทุกหมวดหมู่</option>
+                        <?php foreach($categories as $option):?>
+                            <option value="<?=htmlspecialchars($option)?>"<?=$option===$category?' selected':''?>><?=htmlspecialchars($option)?></option>
+                        <?php endforeach;?>
+                    </select>
+                    <noscript><button type="submit">กรอง</button></noscript>
+                </form>
+                <?php if($hasFilters):?>
+                    <a class="search-clear" href="<?=htmlspecialchars(searchUrl(['type'=>'all','category'=>'']))?>">ล้างตัวกรอง</a>
+                <?php endif;?>
+            </div>
+            <?php if($keyword===''&&$category===''):?>
+                <div class="search-empty"><strong>กำลังมองหาหนังสือเล่มไหนอยู่คะ?</strong><span>พิมพ์ชื่อเรื่อง ผู้เขียน หรือ ISBN ในช่องค้นหาด้านบน หรือเลือกหมวดหมู่ที่สนใจ</span>
                 </div>
             <?php elseif(!$totalResults):?>
-                <div class="search-empty"><strong>ไม่พบหนังสือที่ค้นหา</strong><span>ลองตรวจสอบคำสะกดหรือใช้คำค้นที่สั้นลง</span>
+                <div class="search-empty">
+                    <strong>ไม่พบหนังสือที่ค้นหา</strong>
+                    <?php if($hasFilters):?>
+                        <?php /* ข้อ 10: แนะนำให้ล้างตัวกรองก่อน */ ?>
+                        <span>ตัวกรองที่เลือกอาจแคบเกินไป ลองล้างตัวกรองเพื่อดูผลลัพธ์ทั้งหมด</span>
+                        <a class="search-empty-action" href="<?=htmlspecialchars(searchUrl(['type'=>'all','category'=>'']))?>">ล้างตัวกรองแล้วค้นหาใหม่</a>
+                    <?php else:?>
+                        <span>ลองตรวจสอบคำสะกด ใช้คำค้นที่สั้นลง หรือเลือกดูตามหมวดหมู่</span>
+                    <?php endif;?>
                 </div>
             <?php else:?>
 

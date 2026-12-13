@@ -145,6 +145,14 @@ if (!empty($_SESSION['user_id'])) {
                     >
                     <div class="ac-dropdown" id="acDropdown" role="listbox"></div>
                 </div>
+                <?php if (basename($_SERVER['SCRIPT_NAME'] ?? '') === 'search.php'): ?>
+                    <?php /* อยู่ในหน้าค้นหา: ค้นคำใหม่โดยคงตัวกรองประเภท/หมวดหมู่ที่เลือกไว้ */ ?>
+                    <?php foreach (['type', 'category'] as $keepFilter): ?>
+                        <?php if (($_GET[$keepFilter] ?? '') !== ''): ?>
+                            <input type="hidden" name="<?= $keepFilter ?>" value="<?= htmlspecialchars((string) $_GET[$keepFilter]) ?>">
+                        <?php endif; ?>
+                    <?php endforeach; ?>
+                <?php endif; ?>
                 <button type="submit" aria-label="ค้นหา">
                     <svg width="17" height="17" viewBox="0 0 24 24" fill="none"
                          stroke="currentColor" stroke-width="2"
@@ -302,7 +310,7 @@ if (!empty($_SESSION['user_id'])) {
                                         </span>
                                     <span class="notification-content">
                                             <h4><?= htmlspecialchars($notice['title']) ?></h4>
-                                            <p><?= htmlspecialchars($notice['message']) ?></p>
+                                            <p><?= htmlspecialchars(wanawanNotificationText($pdo, $notice['message'])) ?></p>
                                             <span class="notification-time"><?= date('H:i', strtotime($notice['created_at'])) ?></span>
                                     </span>
                                 </a>
@@ -471,6 +479,11 @@ if (!empty($_SESSION['user_id'])) {
                 <a href="/pages/profile.php" class="msb-link">
                 <span class="msb-link-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></span> โปรไฟล์
             </a>
+            <a href="/pages/orders.php" class="msb-link">
+                <span class="msb-link-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg></span> รายการสั่งซื้อของฉัน
+                    <?php if($mobileStats['pending_orders'] > 0): ?><span class="msb-badge"><?= $mobileStats['pending_orders'] ?></span><?php endif; ?>
+
+                </a>
             <a href="/pages/seller_market.php" class="msb-link">
                 <span class="msb-link-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg></span> ตลาดซื้อขาย
             </a>
@@ -482,11 +495,6 @@ if (!empty($_SESSION['user_id'])) {
             <a href="/pages/chat.php" class="msb-link">
                 <span class="msb-link-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></span> กล่องข้อความ
                     <?php if($headerUnreadCount > 0): ?><span class="msb-badge"><?= $headerUnreadCount ?></span><?php endif; ?>
-
-                </a>
-            <a href="/pages/orders.php" class="msb-link">
-                <span class="msb-link-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg></span> รายการการสั่งซื้อ
-                    <?php if($mobileStats['pending_orders'] > 0): ?><span class="msb-badge"><?= $mobileStats['pending_orders'] ?></span><?php endif; ?>
 
                 </a>
                 <div class="msb-nav-group">ผู้ช่วย AI ของคุณ</div>
@@ -617,6 +625,7 @@ if (!empty($_SESSION['user_id'])) {
     </script>
 </header>
 <script src="/assets/js/shop-actions.js?v=<?= filemtime(__DIR__ . '/../assets/js/shop-actions.js') ?>" defer></script>
+<script src="/assets/js/escape-close.js?v=<?= filemtime(__DIR__ . '/../assets/js/escape-close.js') ?>" defer></script>
 <script src="/assets/js/followers-link.js?v=<?= filemtime(__DIR__ . '/../assets/js/followers-link.js') ?>" defer></script>
 <script src="/assets/js/announcement-drag.js?v=<?= filemtime(__DIR__ . '/../assets/js/announcement-drag.js') ?>" defer></script>
 <?php if(!empty($_SESSION['user_id'])):?>

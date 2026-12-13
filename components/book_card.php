@@ -133,7 +133,8 @@ $sourceTag = match ($source_seller_type) {
         <div class="book-card__title-row">
             <!-- ✅ แก้: เพิ่ม ?? 'ไม่มีชื่อ' ป้องกัน htmlspecialchars(null) -->
             <h3 class="book-card__title">
-                <?= htmlspecialchars($title ?? 'ไม่มีชื่อ') ?>
+                <?php /* ลิงก์จริง ให้กด Tab มาที่ชื่อหนังสือแล้ว Enter เปิดรายละเอียดได้ (รายการแก้ไข SUS ข้อ 7) */ ?>
+                <a class="book-card__link" href="<?= htmlspecialchars($detail_url) ?>"><?= htmlspecialchars($title ?? 'ไม่มีชื่อ') ?></a>
             </h3>
             <!-- ✅ แก้: เพิ่ม ?? 0 ป้องกัน number_format(null) -->
             <span class="book-card__price">

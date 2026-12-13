@@ -88,7 +88,8 @@ unset($group);
 $shipping = array_sum(array_column($groups, 'shipping'));
 $discount = array_sum(array_map(static fn(array $g): float => (float) $g['promotion']['discount_amount'], $groups));
 $total = $subtotal + $shipping - $discount;
-$recommendations = wanawanCheckoutRecommendations($pdo, $userId, $items, 4, $recommendationRefreshes);
+// หนังสือแนะนำย้ายไปหน้าส่งหลักฐานชำระเงินสำเร็จ (payment_success.php) ไม่ให้แทรกระหว่างชำระเงิน (รายการแก้ไข SUS ข้อ 15)
+$recommendations = [];
 function checkoutImg(?string $v): ?string
 {
     $url = wanawanImageUrl($v, '', 'books');
@@ -555,6 +556,12 @@ function checkoutImg(?string $v): ?string
                             </div>
                         </div>
                     </section>
+                    <?php /* วิธีชำระเงินอยู่ด้านบน ต่อจากข้อมูลการจัดส่ง (รายการแก้ไข SUS ข้อ 14) */ ?>
+                    <section class="card">
+                        <h2>วิธีการชำระเงิน</h2>
+                        <div class="method"><strong>PromptPay</strong><br><span>ชำระรวมครั้งเดียว ระบบจะแยกคำสั่งซื้อให้แต่ละร้านอัตโนมัติ</span>
+                        </div>
+                    </section>
                     <section class="card">
                         <h2>รายการสินค้า แยกตามร้าน</h2>
                         <?php foreach($groups as $group):?>
@@ -616,11 +623,6 @@ function checkoutImg(?string $v): ?string
 
                 </div>
                 <div class="sidebar-col">
-                    <section class="card">
-                        <h2>วิธีการชำระเงิน</h2>
-                        <div class="method"><strong>PromptPay</strong><br><span>ชำระรวมครั้งเดียว ระบบจะแยกคำสั่งซื้อให้แต่ละร้านอัตโนมัติ</span>
-                        </div>
-                    </section>
                     <aside class="card summary">
                         <h2>สรุปยอดชำระเงิน</h2>
                         <?php foreach($groups as $group):?>

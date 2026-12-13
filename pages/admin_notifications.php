@@ -284,7 +284,7 @@ $initialId = $notices ? max(array_map(fn($notice) => (int) $notice['notification
                 <div class="empty">ยังไม่มีการแจ้งเตือน</div>
             <?php else:foreach($notices as $n):?><a class="notice <?=$n['is_read']?'':'unread'?>" href="?read=<?=$n['notification_id']?>"><span class="icon"><?=$n['notification_type']==='order'?'▣':'●'?></span><span>
                             <h2><?=htmlspecialchars($n['title'])?></h2>
-                            <p><?=htmlspecialchars($n['message'])?></p>
+                            <p><?=htmlspecialchars(wanawanNotificationText($pdo,$n['message']))?></p>
                         </span><span class="time"><?=htmlspecialchars($n['created_at'])?><?=$n['is_read']?'':'<i class="dot"></i>'?></span></a><?php endforeach;endif;?>
         </main>
         <script>

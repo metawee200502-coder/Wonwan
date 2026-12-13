@@ -5,6 +5,9 @@ if (empty($_SESSION['user_id'])) {
     exit();
 }
 require_once __DIR__ . '/../config/config.php';
+// หนังสือที่เพิ่งกดเพิ่มลงตะกร้า (ภายใน 1 ชั่วโมง) ให้ติ๊กเลือกไว้เลย แล้วล้างรายการนี้ (รายการแก้ไข SUS ข้อ 13)
+$justAdded = array_keys(array_filter($_SESSION['cart_just_added'] ?? [], fn($at) => $at > time() - 3600));
+unset($_SESSION['cart_just_added']);
 $stmt = $pdo->prepare(
     "SELECT ci.quantity,b.*,COALESCE(p.company_name,s.shop_name,NULLIF(u.display_name,''),u.email,'ผู้ขายวนวรรณ') seller_name FROM cart_items ci JOIN books b ON b.book_id=ci.book_id LEFT JOIN publishers p ON b.seller_type='publisher' AND p.publisher_id=b.seller_id LEFT JOIN shops s ON b.seller_type='shop' AND s.shop_id=b.seller_id LEFT JOIN users u ON b.seller_type='user' AND u.user_id=b.seller_id WHERE ci.user_id=? ORDER BY b.seller_type,b.seller_id,ci.created_at DESC"
 );
@@ -616,7 +619,7 @@ function cartImg(?string $v): ?string
                                 </header>
                                 <?php foreach($group['items'] as $item): $stock=(int)$item['stock_quantity']; $itemOutOfStock=$stock<=0; $overStock=$item['quantity']>$stock; ?>
                                     <article class="item <?=$itemOutOfStock?'item--soldout':''?>">
-                                        <input class="cart-select" type="checkbox" data-book-id="<?=$item['book_id']?>" data-seller="<?=htmlspecialchars($group['key'])?>" data-seller-name="<?=htmlspecialchars($group['name'])?>" data-price="<?=$item['price']?>" data-quantity="<?=$item['quantity']?>" <?=$itemOutOfStock?'disabled':''?> aria-label="เลือก <?=htmlspecialchars($item['title'])?>">
+                                        <input class="cart-select" type="checkbox" data-book-id="<?=$item['book_id']?>" data-seller="<?=htmlspecialchars($group['key'])?>" data-seller-name="<?=htmlspecialchars($group['name'])?>" data-price="<?=$item['price']?>" data-quantity="<?=$item['quantity']?>" <?=$itemOutOfStock?'disabled':(in_array((int)$item['book_id'],$justAdded,true)?'checked':'')?> aria-label="เลือก <?=htmlspecialchars($item['title'])?>">
                                         <div class="cover">
                                             <?php if($img=cartImg($item['image_cover'])):?>
                                                 <img src="<?=htmlspecialchars($img)?>" alt="">

@@ -27,6 +27,8 @@ try {
             'INSERT INTO cart_items(user_id,book_id,quantity) VALUES(?,?,1) ON DUPLICATE KEY UPDATE quantity=LEAST(quantity+1,?)'
         );
         $stmt->execute([$userId, $bookId, $maxQty]);
+        // จำไว้ว่าเพิ่งเพิ่มเล่มนี้ หน้าตะกร้าจะติ๊กเลือกให้อัตโนมัติ (รายการแก้ไข SUS ข้อ 13)
+        $_SESSION['cart_just_added'][$bookId] = time();
     } elseif ($action === 'update') {
         $qty = max(1, (int) ($input['quantity'] ?? 1));
         $book = $pdo->prepare('SELECT book_type,seller_type FROM books WHERE book_id=?');

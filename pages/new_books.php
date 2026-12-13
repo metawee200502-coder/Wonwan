@@ -742,6 +742,18 @@ function renderZoneBooks(array $rows): void
                     margin-top: 4px;
                 }
             }
+            /* ไอคอนหน้าชื่อตัวกรอง (รายการแก้ไข SUS ข้อ 12) */
+            .filter-field label {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+            }
+            .filter-ico {
+                width: 16px;
+                height: 16px;
+                flex-shrink: 0;
+                color: var(--primary-color);
+            }
         </style>
     </head>
     <body>
@@ -789,10 +801,10 @@ function renderZoneBooks(array $rows): void
                 <form class="filter-box" method="get" action="/pages/catalog.php">
                     <input type="hidden" name="type" value="new"><input type="hidden" name="section" value="latest">
                     <div class="filter-grid">
-                        <div class="filter-field"><label for="q">ค้นหาตามชื่อ/ผู้แต่ง</label><input id="q" name="q" value="<?= htmlspecialchars($keyword) ?>" placeholder="พิมพ์ชื่อหนังสือที่คุณกำลังตามหา...">
+                        <div class="filter-field"><label for="q"><svg class="filter-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>ค้นหาตามชื่อ/ผู้แต่ง</label><input id="q" name="q" value="<?= htmlspecialchars($keyword) ?>" placeholder="พิมพ์ชื่อหนังสือที่คุณกำลังตามหา...">
                         </div>
                         <div class="filter-field">
-                            <label for="category">หมวดหมู่</label><select id="category" name="category">
+                            <label for="category"><svg class="filter-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>หมวดหมู่</label><select id="category" name="category">
                                 <option value="">ทั้งหมด</option>
                                 <?php foreach($categories as $value): ?>
                                     <option <?= $category===$value?'selected':'' ?>><?= htmlspecialchars($value) ?></option>
@@ -800,7 +812,7 @@ function renderZoneBooks(array $rows): void
                             </select>
                         </div>
                         <div class="filter-field">
-                            <label for="publisher">สำนักพิมพ์</label><select id="publisher" name="publisher">
+                            <label for="publisher"><svg class="filter-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>สำนักพิมพ์</label><select id="publisher" name="publisher">
                                 <option value="">ทั้งหมด</option>
                                 <?php foreach($publishers as $value): ?>
                                     <option <?= $publisher===$value?'selected':'' ?>><?= htmlspecialchars($value) ?></option>
@@ -808,7 +820,7 @@ function renderZoneBooks(array $rows): void
                             </select>
                         </div>
                         <div class="filter-field">
-                            <label for="author">ผู้เขียน</label><select id="author" name="author">
+                            <label for="author"><svg class="filter-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>ผู้เขียน</label><select id="author" name="author">
                                 <option value="">ทั้งหมด</option>
                                 <?php foreach($authors as $value): ?>
                                     <option <?= $author===$value?'selected':'' ?>><?= htmlspecialchars($value) ?></option>
@@ -816,7 +828,7 @@ function renderZoneBooks(array $rows): void
                             </select>
                         </div>
                         <div class="filter-field">
-                            <label for="price">ราคาสูงสุด</label><select id="price" name="price">
+                            <label for="price"><svg class="filter-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>ราคาสูงสุด</label><select id="price" name="price">
                                 <option value="">ทั้งหมด</option>
                                 <?php foreach([200,300,500,1000] as $value): ?>
                                     <option value="<?= $value ?>" <?= $maxPrice===$value?'selected':'' ?>>ไม่เกิน ฿<?= $value ?></option>
@@ -824,7 +836,7 @@ function renderZoneBooks(array $rows): void
                             </select>
                         </div>
                         <div class="filter-field">
-                            <label for="rating">ให้คะแนน</label><select id="rating" name="rating">
+                            <label for="rating"><svg class="filter-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg>ให้คะแนน</label><select id="rating" name="rating">
                                 <option value="">ทั้งหมด</option>
                                 <?php foreach([5,4,3] as $value): ?>
                                     <option value="<?= $value ?>" <?= $minRating===$value?'selected':'' ?>><?= $value ?> ดาวขึ้นไป</option>

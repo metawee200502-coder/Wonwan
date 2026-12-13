@@ -105,7 +105,7 @@ try {
             (int) $saId,
             '💰 ร้านค้ายืนยันรับสินค้าคืนแล้ว — รอโอนเงิน',
             'ร้านค้ายืนยันรับสินค้าคืนจากคำสั่งซื้อ #' .
-                $orderId .
+                wanawanOrderNumber($pdo, (int) $orderId) .
                 ' เรียบร้อยแล้ว กรุณาดำเนินการโอนเงิน ฿' .
                 number_format((float) $returnReq['refund_amount'], 2) .
                 ' เข้า Wonwan Wallet ของลูกค้า',

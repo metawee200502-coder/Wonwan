@@ -434,7 +434,7 @@ function profileImage(?string $v): ?string
                 <?php endif;?>
 
                 <?php if($tab==='orders'):?>
-                    <h2>รายการการสั่งซื้อ</h2>
+                    <h2>รายการสั่งซื้อของฉัน</h2>
                     <?php if(!$orders):?>
                         <div class="empty">ยังไม่มีคำสั่งซื้อ</div>
                     <?php else:foreach($orders as $o):?>

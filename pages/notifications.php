@@ -494,7 +494,7 @@ foreach ($notifications as $notice) {
                 </div>
             <?php else:foreach($notifications as $notice):?><a class="notice <?=htmlspecialchars($notice['notification_type'])?> <?=$notice['is_read']?'':'unread'?>" href="?read=<?=$notice['notification_id']?>"><span class="icon"><?=$notice['notification_type']==='order'?'▣':($notice['notification_type']==='exchange'?'↔':'☰')?></span><span>
                             <h2><?=htmlspecialchars($notice['title'])?></h2>
-                            <p><?=htmlspecialchars($notice['message'])?></p>
+                            <p><?=htmlspecialchars(wanawanNotificationText($pdo,$notice['message']))?></p>
                         </span><span class="time"><?=notificationTime($notice['created_at'])?><?=$notice['is_read']?'':'<i class="dot"></i>'?></span></a><?php endforeach;endif;?>
         </main>
         <?php if($notifications):?>

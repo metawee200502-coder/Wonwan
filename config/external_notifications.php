@@ -105,6 +105,32 @@ if (!function_exists('wanawanSendExternalLineGeneric')) {
     }
 }
 
+if (!function_exists('wanawanOrderNumber')) {
+    /**
+     * เลขคำสั่งซื้อที่ลูกค้าเห็น (WN...) จาก order_id ใช้ในข้อความแจ้งเตือนแทนเลข ID ภายใน (รายการแก้ไข SUS ข้อ 19)
+     */
+    function wanawanOrderNumber(PDO $pdo, int $orderId): string
+    {
+        static $cache = [];
+        if (!isset($cache[$orderId])) {
+            $stmt = $pdo->prepare('SELECT order_number FROM orders WHERE order_id = ?');
+            $stmt->execute([$orderId]);
+            $cache[$orderId] = (string) ($stmt->fetchColumn() ?: $orderId);
+        }
+        return $cache[$orderId];
+    }
+
+    /** แปลง "คำสั่งซื้อ #25" ในข้อความแจ้งเตือนเก่าให้เป็นเลขคำสั่งซื้อจริง ตอนแสดงผล */
+    function wanawanNotificationText(PDO $pdo, string $text): string
+    {
+        return preg_replace_callback(
+            '/คำสั่งซื้อ #(\d+)(?!\d)/u',
+            fn(array $m) => 'คำสั่งซื้อ #' . wanawanOrderNumber($pdo, (int) $m[1]),
+            $text
+        );
+    }
+}
+
 if (!function_exists('wanawanNotifyUser')) {
     function wanawanNotifyUser(
         PDO $pdo,

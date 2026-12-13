@@ -215,7 +215,7 @@ if (!$isExchange) {
 }
 
 if (($_GET['source'] ?? '') === 'mood_match') {
-    $breadcrumbs = [['label' => '< Mood Match', 'url' => '/pages/mood_match.php'], ['label' => $title, 'url' => '']];
+    $breadcrumbs = [['label' => 'หน้าหลัก', 'url' => '/pages/home.php'], ['label' => 'Mood Match', 'url' => '/pages/mood_match.php'], ['label' => $title, 'url' => '']];
 } else {
     $breadcrumbs = [
         ['label' => 'หน้าหลัก', 'url' => '/pages/home.php'],
@@ -556,14 +556,27 @@ if (($_GET['source'] ?? '') === 'mood_match') {
                 gap: 8px;
                 text-decoration: none;
             }
+            /* สีปุ่มเข้มขึ้นให้ตัวอักษรตัดกับพื้นอย่างน้อย 4.5:1 ตาม WCAG 2.2 (เดิม #d2948a ได้ 2.5:1) รายการแก้ไข SUS ข้อ 16 */
             .action-primary {
-                background: #d2948a;
+                background: #b0566a;
                 color: #fff;
-                border-color: #d2948a;
+                border-color: #b0566a;
+            }
+            .action-primary:hover:not(:disabled) {
+                background: #9e4a5c;
+                border-color: #9e4a5c;
             }
             .action-outline {
                 background: #fff;
-                color: #d2948a;
+                color: #b0566a;
+                border-color: #b0566a;
+            }
+            .action-outline:hover:not(:disabled) {
+                background: #fbf0f2;
+            }
+            .action-btn:focus-visible {
+                outline: 3px solid var(--secondary-color);
+                outline-offset: 2px;
             }
             .action-wide {
                 grid-column: 1 / -1;
@@ -577,8 +590,8 @@ if (($_GET['source'] ?? '') === 'mood_match') {
                 width: 100%;
             }
             .exchange-actions .twin {
-                background: #d56f95;
-                border-color: #d56f95;
+                background: #a14468;
+                border-color: #a14468;
                 color: #fff;
             }
             .shipping-methods {
@@ -1320,7 +1333,7 @@ if (($_GET['source'] ?? '') === 'mood_match') {
                                 </div>
                             <?php else: ?>
 
-                                <div class="actions"><button class="action-btn action-primary" onclick="addToCart(<?= $id ?>)">เพิ่มลงรถเข็น</button><button class="action-btn action-outline" onclick="buyNow(<?= $id ?>)">ซื้อเลย</button><a class="action-btn action-outline action-wide" href="<?=htmlspecialchars($chatUrl)?>">แชทกับคนขาย</a><a class="action-btn action-primary action-wide" href="/pages/digital_twin.php?source=book&amp;id=<?= $id ?>">Digital Twin ของหนังสือเล่มนี้</a>
+                                <div class="actions"><button class="action-btn action-primary" onclick="addToCart(<?= $id ?>)">เพิ่มลงตะกร้า</button><button class="action-btn action-outline" onclick="buyNow(<?= $id ?>)">ซื้อเลย</button><a class="action-btn action-outline action-wide" href="<?=htmlspecialchars($chatUrl)?>">แชทกับคนขาย</a><a class="action-btn action-primary action-wide" href="/pages/digital_twin.php?source=book&amp;id=<?= $id ?>">Digital Twin ของหนังสือเล่มนี้</a>
                                 </div>
                             <?php endif; ?>
 

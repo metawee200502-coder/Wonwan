@@ -747,3 +747,9 @@
         display: block;
     }
 }
+
+/* กด Esc ปิดเมนูดรอปดาวน์ที่เปิดจาก hover/focus (assets/js/escape-close.js) */
+.site-header .is-dismissed .quick-post-dropdown,
+.site-header .is-dismissed .notification-dropdown {
+    display: none !important;
+}

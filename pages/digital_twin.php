@@ -5,9 +5,10 @@ require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../config/digital_twin.php';
 
 if (empty($_SESSION['user_id'])) {
-    $_SESSION['login_redirect'] = $_SERVER['REQUEST_URI'] ?? '/pages/home.php';
-    header('Location: /pages/login.php');
-    exit();
+    // แจ้งก่อนว่าต้องเข้าสู่ระบบ ไม่พาไปหน้าเข้าสู่ระบบทันที (รายการแก้ไข SUS ข้อ 18)
+    $loginRequiredTitle = 'เข้าสู่ระบบเพื่อคุยกับ Digital Twin';
+    $loginRequiredText = 'Digital Twin ช่วยถาม–ตอบ สรุป และอธิบายเนื้อหาหนังสือแต่ละเล่ม ระบบจะจำบทสนทนาไว้ในบัญชีของคุณ จึงต้องเข้าสู่ระบบก่อน เข้าสู่ระบบแล้วจะกลับมาหน้านี้ให้อัตโนมัติ';
+    require __DIR__ . '/../components/login_required.php';
 }
 $isDiscover = !empty($_GET['discover']);
 $source = ($_GET['source'] ?? 'book') === 'exchange' ? 'exchange' : 'book';

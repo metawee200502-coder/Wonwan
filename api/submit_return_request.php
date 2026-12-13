@@ -177,7 +177,7 @@ try {
                 $pdo,
                 (int) $saId,
                 '📦 คำขอคืนสินค้าใหม่ รอการพิจารณา',
-                'ลูกค้ายื่นขอคืนสินค้าสำหรับคำสั่งซื้อ #' . $orderId . ' — กรุณาตรวจสอบหลักฐาน',
+                'ลูกค้ายื่นขอคืนสินค้าสำหรับคำสั่งซื้อ #' . wanawanOrderNumber($pdo, (int) $orderId) . ' — กรุณาตรวจสอบหลักฐาน',
                 'order',
                 ['related_order_id' => $orderId, 'related_return_id' => $newReturnId]
             );

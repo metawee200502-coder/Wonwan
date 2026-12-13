@@ -18,13 +18,14 @@ if (!empty($_SESSION['user_id']) && isset($pdo)) {
     } catch (Throwable $e) {
     }
 }
+// รายการสั่งซื้อของฉันอยู่ลำดับที่ 2 ให้ผู้อ่านเห็นก่อนเมนูลงขาย (รายการแก้ไข SUS ข้อ 17)
 $profileMenus = [
     ['profile', 'โปรไฟล์', '/pages/profile.php'],
-    ['market', 'ตลาดซื้อขาย', '/pages/seller_market.php'],
-    ['exchange', 'ลานแลกเปลี่ยน', '/pages/exchange_requests.php', $profileExchangeRequests ?? 0],
-    ['wallet', 'Wonwan Wallet', '/pages/user_wallet.php'],
+    ['orders', 'รายการสั่งซื้อของฉัน', '/pages/orders.php', $profileOrders],
     ['messages', 'กล่องข้อความ', '/pages/chat.php'],
-    ['orders', 'รายการการสั่งซื้อ', '/pages/orders.php', $profileOrders],
+    ['exchange', 'ลานแลกเปลี่ยน', '/pages/exchange_requests.php', $profileExchangeRequests ?? 0],
+    ['market', 'ตลาดซื้อขาย', '/pages/seller_market.php'],
+    ['wallet', 'Wonwan Wallet', '/pages/user_wallet.php'],
     ['location', 'ตั้งค่าตำแหน่ง', '/pages/location_settings.php'],
     ['notify', 'ตั้งค่าการแจ้งเตือน', '/pages/profile.php?tab=notify']
 ];
