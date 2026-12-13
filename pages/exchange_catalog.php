@@ -14,7 +14,7 @@ $count=$pdo->prepare("SELECT COUNT(*) FROM exchanges e WHERE $whereSql");$count-
 $stmt=$pdo->prepare("SELECT e.*, e.owner_lat, e.owner_lng, e.owner_province FROM exchanges e WHERE $whereSql ORDER BY $orderSql LIMIT :limit OFFSET :offset");foreach($params as $key=>$value)$stmt->bindValue($key,$value);$stmt->bindValue(':limit',$perPage,PDO::PARAM_INT);$stmt->bindValue(':offset',$offset,PDO::PARAM_INT);$stmt->execute();$exchanges=$stmt->fetchAll(PDO::FETCH_ASSOC);
 $categories=$pdo->query("SELECT DISTINCT category FROM exchanges WHERE status<>'hidden' AND category IS NOT NULL AND category<>'' ORDER BY category")->fetchAll(PDO::FETCH_COLUMN);
 $breadcrumbs=[['label'=>'หน้าหลัก','url'=>'/pages/home.php'],['label'=>'ลานแลกเปลี่ยนหนังสือ','url'=>'/pages/exchange_books.php'],['label'=>'ผลการกรอง','url'=>'']];
-function ecImage(?string $value):?string{if(!$value)return null;if(preg_match('#^https?://#i',$value))return $value;$value=ltrim(str_replace('\\','/',$value),'/');return str_starts_with($value,'uploads/')?'/pages/'.$value:'/assets/image/books/'.$value;}
+function ecImage(?string $value): ?string { $url = wanawanImageUrl($value, '', 'books'); return $url === '' ? null : $url; }
 function ecQuery(array $changes=[]):string{$query=array_merge($_GET,$changes);foreach($query as $key=>$value)if($value===''||$value===null)unset($query[$key]);return '?'.http_build_query($query);}
 ?>
 <!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ผลการกรองรายการแลกเปลี่ยน - วนวรรณ</title><link rel="stylesheet" href="../assets/css/styles.css?v=<?= filemtime(__DIR__.'/../assets/css/styles.css') ?>"><style>

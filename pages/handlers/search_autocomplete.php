@@ -46,13 +46,7 @@ try {
     exit;
 }
 
-function acImg(?string $v): string {
-    if (!$v) return '/assets/image/minilogo.png';
-    if (preg_match('#^https?://#i', $v)) return $v;
-    $v = ltrim(str_replace('\\', '/', $v), '/');
-    if (str_starts_with($v, 'pages/') || str_starts_with($v, 'uploads/')) return '/pages/' . $v;
-    return '/assets/image/books/' . $v;
-}
+function acImg(?string $v): string { return wanawanImageUrl($v, '/assets/image/minilogo.png', 'books'); }
 
 $out = [];
 foreach ($results as $row) {

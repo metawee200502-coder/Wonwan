@@ -133,20 +133,7 @@ foreach ($orders as &$o) {
 }
 unset($o);
 
-function adminBookImg(?string $v):string{
-    if(!$v)return '/assets/image/minilogo.png';
-    $v=str_replace('\\','/',trim($v));
-    if(preg_match('#^https?://#i',$v))return $v;
-    $v=ltrim($v,'/');
-    if(str_starts_with($v,'pages/uploads/'))return '/'.$v;
-    if(str_starts_with($v,'uploads/')){
-        if(is_file(__DIR__.'/../'.$v))return '/'.$v;
-        if(is_file(__DIR__.'/'.$v))return '/pages/'.$v;
-        return '/'.$v;
-    }
-    if(str_starts_with($v,'assets/'))return '/'.$v;
-    return '/assets/image/books/'.$v;
-}
+function adminBookImg(?string $v): string { return wanawanImageUrl($v, '/assets/image/minilogo.png', 'books'); }
 function adminSlip(?string $v):string{return $v?'/pages/'.ltrim(str_replace('\\','/',$v),'/'):'';}
 
 function orderStateLabel(array $o):array{

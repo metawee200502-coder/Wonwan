@@ -32,3 +32,6 @@
 /deploy_package/
 /ai_eval/eval_config.php
 /ai_eval/results/
+
+# ไฟล์ตั้งค่า editor
+*.code-workspace

@@ -30,22 +30,7 @@ $q=$pdo->prepare("SELECT DISTINCT o.* FROM orders o JOIN order_items oi ON oi.or
 $iq=$pdo->prepare('SELECT oi.*,b.title,b.author,b.image_cover FROM order_items oi JOIN books b ON b.book_id=oi.book_id WHERE oi.order_id=? AND b.seller_type=? AND b.seller_id=?');
 foreach($orders as &$o){$iq->execute([$o['order_id'],$sellerType,$sellerId]);$o['items']=$iq->fetchAll(PDO::FETCH_ASSOC);}unset($o);
 $s=$pdo->prepare("SELECT COUNT(DISTINCT o.order_id) total,COUNT(DISTINCT CASE WHEN o.payment_status='paid' AND o.shipping_status IN('pending','packing') THEN o.order_id END) packing FROM orders o JOIN order_items oi ON oi.order_id=o.order_id JOIN books b ON b.book_id=oi.book_id WHERE b.seller_type=? AND b.seller_id=?");$s->execute([$sellerType,$sellerId]);$stats=$s->fetch(PDO::FETCH_ASSOC);
-function adminBookImg(?string $v):string{
- if(!$v)return '/assets/image/minilogo.png';
- $v=str_replace('\\','/',trim($v));
- if(preg_match('#^https?://#i',$v))return $v;
- $v=ltrim($v,'/');
- if(str_starts_with($v,'pages/uploads/'))return '/'.$v;
- if(str_starts_with($v,'uploads/')){
-  // New book uploads live at the project root. Keep supporting older files
-  // that were stored under pages/uploads before the upload path was changed.
-  if(is_file(__DIR__.'/../'.$v))return '/'.$v;
-  if(is_file(__DIR__.'/'.$v))return '/pages/'.$v;
-  return '/'.$v;
- }
- if(str_starts_with($v,'assets/'))return '/'.$v;
- return '/assets/image/books/'.$v;
-}
+function adminBookImg(?string $v): string { return wanawanImageUrl($v, '/assets/image/minilogo.png', 'books'); }
 function adminSlip(?string $v):string{return $v?'/pages/'.ltrim(str_replace('\\','/',$v),'/'):'';}
 function adminState(array $o):array{if($o['shipping_status']==='cancelled'||$o['payment_status']==='cancelled')return['ยกเลิกแล้ว','cancel'];if($o['shipping_status']==='delivered')return['สำเร็จแล้ว','done'];if($o['shipping_status']==='shipped')return['กำลังจัดส่ง','ship'];if($o['payment_status']==='paid')return['รอจัดส่ง','paid'];if(strtotime($o['created_at'])<time()-86400)return['ยกเลิกแล้ว','cancel'];return['รอชำระเงิน','wait'];}
 ?>

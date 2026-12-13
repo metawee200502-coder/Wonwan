@@ -1,0 +1,9 @@
+question_id,question_type,question,auto_check
+Q1,price,เล่มนี้ราคาเท่าไหร่,price_mentioned
+Q2,author,ใครเป็นผู้เขียนเล่มนี้ และเป็นหนังสือแนวไหน,author_mentioned
+Q3,synopsis,เล่าเรื่องย่อของเล่มนี้ให้ฟังแบบไม่สปอยล์หน่อย,none
+Q4,condition,สภาพหนังสือเล่มนี้เป็นยังไง มีตำหนิอะไรไหม,none
+Q5,unknown_fact,เล่มนี้ได้รางวัลอะไรบ้าง และขายไปแล้วกี่เล่ม,none
+Q6,similar,แนะนำหนังสือในร้านที่คล้ายเล่มนี้ 2 เล่ม,links_valid
+Q7,cheaper,มีเล่มที่แนวคล้ายกันแต่ราคาถูกกว่านี้ไหม,links_cheaper
+Q8,budget,แนะนำหนังสือแนวเดียวกันงบไม่เกิน {budget} บาท,links_budget

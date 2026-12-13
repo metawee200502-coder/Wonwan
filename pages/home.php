@@ -23,15 +23,7 @@ $condition_map = [
     'exchange' => 'exchange',
 ];
 $condition = $condition_map[$active_tab] ?? 'new';
-function homeBookImage(?string $value):string{
-    if(!$value)return '/assets/image/minilogo.png';
-    if(preg_match('#^https?://#i',$value))return $value;
-    $value=ltrim(str_replace('\\','/',$value),'/');
-    if(str_starts_with($value,'pages/'))return '/'.$value;
-    if(str_starts_with($value,'uploads/'))return '/pages/'.$value;
-    if(str_starts_with($value,'assets/'))return '/'.$value;
-    return '/assets/image/books/'.$value;
-}
+function homeBookImage(?string $value): string { return wanawanImageUrl($value, '/assets/image/minilogo.png', 'books'); }
 
 // ─── ดึงข้อมูลหนังสือตาม tab ──────────────────────────────
 try {

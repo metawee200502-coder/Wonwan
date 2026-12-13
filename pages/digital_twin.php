@@ -29,14 +29,7 @@ if ($conversationId) {
     $messages = $messageStmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
-function digitalTwinCover(?string $value): string {
-    if (!$value) return '/assets/image/minilogo.png';
-    if (preg_match('#^https?://#i', $value)) return $value;
-    $value = ltrim(str_replace('\\', '/', $value), '/');
-    if (str_starts_with($value, 'pages/')) return '/' . $value;
-    if (str_starts_with($value, 'uploads/')) return '/pages/' . $value;
-    return '/assets/image/books/' . $value;
-}
+function digitalTwinCover(?string $value): string { return wanawanImageUrl($value, '/assets/image/minilogo.png', 'books'); }
 if ($isDiscover) {
     $cover = '/assets/image/minilogo.png';
 } elseif ($source === 'exchange') {

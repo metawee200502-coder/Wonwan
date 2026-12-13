@@ -10,15 +10,7 @@ $breadcrumbs = [['label'=>'หน้าหลัก','url'=>'/pages/home.php'],[
 $books = [];
 $exchanges = [];
 
-function searchImage(?string $value): ?string {
-    if (!$value) return null;
-    if (preg_match('#^https?://#i', $value)) return $value;
-    $value = ltrim(str_replace('\\','/',$value),'/');
-    if (str_starts_with($value,'pages/')) return '/'.$value;
-    if (str_starts_with($value,'uploads/')) return '/pages/'.$value;
-    if (str_starts_with($value,'assets/')) return '/'.$value;
-    return '/assets/image/books/'.$value;
-}
+function searchImage(?string $value): ?string { $url = wanawanImageUrl($value, '', 'books'); return $url === '' ? null : $url; }
 
 if ($keyword !== '') {
     $like = '%'.$keyword.'%';

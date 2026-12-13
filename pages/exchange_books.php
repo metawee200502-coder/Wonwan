@@ -51,12 +51,7 @@ $latestExchanges = $pdo->query("SELECT e.*,COALESCE(NULLIF(u.display_name,''),u.
     WHERE e.status<>'hidden' ORDER BY e.created_at DESC,e.exchange_id DESC LIMIT 10")->fetchAll(PDO::FETCH_ASSOC);
 $categories = $pdo->query("SELECT DISTINCT category FROM exchanges WHERE status<>'hidden' AND category IS NOT NULL AND category<>'' ORDER BY category")->fetchAll(PDO::FETCH_COLUMN);
 
-function exchangeImage(?string $value): ?string {
-    if (!$value) return null;
-    if (preg_match('#^https?://#i',$value)) return $value;
-    $value=ltrim(str_replace('\\','/',$value),'/');
-    return str_starts_with($value,'uploads/') ? '/pages/'.$value : '/assets/image/books/'.$value;
-}
+function exchangeImage(?string $value): ?string { $url = wanawanImageUrl($value, '', 'books'); return $url === '' ? null : $url; }
 function exchangeQuery(array $changes=[]): string {
     $query=array_merge($_GET,$changes);
     foreach($query as $key=>$value) if($value===''||$value===null) unset($query[$key]);

@@ -4,24 +4,37 @@ require_once __DIR__ . '/headers.php';
 require_once __DIR__ . '/csrf.php';
 require_once __DIR__ . '/external_notifications.php';
 
-// แปลงค่ารูปที่เก็บใน DB เป็น URL ที่เปิดได้
-// รองรับ: URL เต็ม (รูปจาก Google), path แบบขึ้นต้นด้วย / , 'pages/...', 'process/...', 'uploads/...' (เก็บใต้ pages/)
+// แปลงค่ารูปที่เก็บใน DB เป็น URL ที่เปิดได้ (ทุกหน้าควรใช้ฟังก์ชันนี้แทนการต่อ path เอง)
+// รองรับ: URL เต็ม (รูปจาก Google), path แบบขึ้นต้นด้วย / , 'pages/...', 'process/...', 'uploads/...' (เก็บใต้ pages/),
+//         '../uploads/...' และชื่อไฟล์เปล่า (เช่นรูปตัวอย่างใน assets/image/books/)
+//   $default  : ค่าที่คืนเมื่อไม่มีรูป
+//   $assetDir : ถ้าส่งมา ชื่อไฟล์เปล่าที่ไม่มีใน pages/ จะชี้ไปที่ /assets/image/<assetDir>/ (ส่ง '' = /assets/image/)
 if (!function_exists('wanawanImageUrl')) {
-    function wanawanImageUrl(?string $value, string $default = ''): string {
+    function wanawanImageUrl(?string $value, string $default = '', ?string $assetDir = null): string {
         $value = trim(str_replace('\\', '/', (string)$value));
         if ($value === '') return $default;
-        if (preg_match('#^https?://#i', $value) || str_starts_with($value, '/')) return $value;
-        if (str_starts_with($value, 'pages/') || str_starts_with($value, 'process/')) return '/' . $value;
+        if (preg_match('#^https?://#i', $value)) return $value;
+        if (str_starts_with($value, '/')) {
+            // '/uploads/...' ที่ไฟล์จริงอยู่ใต้ pages/
+            if (str_starts_with($value, '/uploads/') && !is_file(dirname(__DIR__) . $value) && is_file(dirname(__DIR__) . '/pages' . $value)) return '/pages' . $value;
+            return $value;
+        }
+        while (str_starts_with($value, '../') || str_starts_with($value, './')) {
+            $value = substr($value, str_starts_with($value, '../') ? 3 : 2);
+        }
+        if (str_starts_with($value, 'pages/') || str_starts_with($value, 'process/') || str_starts_with($value, 'assets/')) return '/' . $value;
+        $root = dirname(__DIR__);
         if (str_starts_with($value, 'uploads/')) {
             // ไฟล์เก่าบางส่วนอยู่ที่ /uploads/ ของ root แทน /pages/uploads/
-            $root = dirname(__DIR__);
             if (!is_file($root . '/pages/' . $value) && is_file($root . '/' . $value)) return '/' . $value;
             return '/pages/' . $value;
         }
-        return '/pages/' . ltrim($value, '/');
+        if ($assetDir !== null && !is_file($root . '/pages/' . $value)) {
+            return '/assets/image/' . ($assetDir !== '' ? trim($assetDir, '/') . '/' : '') . $value;
+        }
+        return '/pages/' . $value;
     }
 }
-
 // ผู้ดูแลระบบหลัก (Master Admin): ต้องเป็น super_admin จากตาราง users และใช้อีเมลที่กำหนด
 // sub-admin จากตาราง admins (user_id ขึ้นต้นด้วย ADMIN_) จะไม่ผ่านแม้อีเมลตรงกัน
 if (!defined('WANAWAN_MASTER_ADMIN_EMAIL')) define('WANAWAN_MASTER_ADMIN_EMAIL', 'admin1@wonwan');

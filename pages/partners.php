@@ -8,7 +8,7 @@ $order=match($sort){'newest'=>'t.created_at DESC','books'=>'books_count DESC','n
 $count=$pdo->prepare("SELECT COUNT(*) FROM $table t $where");$count->execute($params);$total=(int)$count->fetchColumn();$pages=max(1,(int)ceil($total/$perPage));
 $stmt=$pdo->prepare("SELECT t.$idCol partner_id,t.$nameCol partner_name,t.profile_image,t.followers_count,COUNT(b.book_id) books_count FROM $table t LEFT JOIN books b ON b.seller_type='$type' AND b.seller_id=t.$idCol AND b.status<>'hidden' $where GROUP BY t.$idCol,t.$nameCol,t.profile_image,t.followers_count,t.created_at ORDER BY $order LIMIT :lim OFFSET :off");foreach($params as $k=>$v)$stmt->bindValue($k,$v);$stmt->bindValue(':lim',$perPage,PDO::PARAM_INT);$stmt->bindValue(':off',$offset,PDO::PARAM_INT);$stmt->execute();$rows=$stmt->fetchAll(PDO::FETCH_ASSOC);
 $breadcrumbs=[['label'=>'หน้าหลัก','url'=>'/pages/home.php'],['label'=>$isShop?'ตามหาเล่มโปรด':'เลือกซื้อเล่มใหม่','url'=>$isShop?'/pages/used_books.php':'/pages/new_books.php'],['label'=>$title,'url'=>'']];
-function pImage(?string $v):?string{if(!$v)return null;if(preg_match('#^https?://#i',$v))return $v;$v=ltrim(str_replace('\\','/',$v),'/');return str_starts_with($v,'uploads/')?'/pages/'.$v:'/assets/image/'.$v;}
+function pImage(?string $v): ?string { $url = wanawanImageUrl($v, '', ''); return $url === '' ? null : $url; }
 function pQuery(array $c=[]):string{$q=array_merge($_GET,$c);return '?'.http_build_query(array_filter($q,fn($v)=>$v!==''&&$v!==null));}
 ?>
 <!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?=$title?> - วนวรรณ</title><link rel="stylesheet" href="../assets/css/styles.css?v=<?= filemtime(__DIR__.'/../assets/css/styles.css') ?>"><style>

@@ -113,7 +113,7 @@ $total=$tab==='received'?$pdo->prepare("SELECT COUNT(*) FROM exchange_requests e
 $rcStmt=$pdo->prepare("SELECT COUNT(*) FROM exchange_requests er JOIN exchanges e ON e.exchange_id=er.exchange_id WHERE e.owner_id=?");$rcStmt->execute([$userId]);$rcCount=(int)$rcStmt->fetchColumn();
 $stStmt=$pdo->prepare("SELECT COUNT(*) FROM exchange_requests WHERE requester_id=?");$stStmt->execute([$userId]);$stCount=(int)$stStmt->fetchColumn();
 
-function xrImage(?string $v):?string{if(!$v)return null;if(preg_match('#^https?://#i',$v))return $v;$v=ltrim(str_replace('\\','/',$v),'/');$name=basename($v);if(is_file(__DIR__.'/uploads/profiles/'.$name))return '/pages/uploads/profiles/'.$name;return str_starts_with($v,'uploads/')?'/pages/'.$v:'/assets/image/books/'.$v;}
+function xrImage(?string $v): ?string { $url = wanawanImageUrl($v, '', 'books'); return $url === '' ? null : $url; }
 ?>
 <!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>จัดการคำขอแลกเปลี่ยน - วนวรรณ</title><link rel="stylesheet" href="../assets/css/styles.css?v=<?= filemtime(__DIR__.'/../assets/css/styles.css') ?>">
 <style>

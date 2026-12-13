@@ -34,7 +34,7 @@ $reviewsStmt->bindValue(3,$perPage,PDO::PARAM_INT);
 $reviewsStmt->bindValue(4,$offset,PDO::PARAM_INT);
 $reviewsStmt->execute();
 $reviews=$reviewsStmt->fetchAll(PDO::FETCH_ASSOC);
-function sellerReviewAvatar(?string $value):?string{if(!$value)return null;if(preg_match('#^https?://#i',$value))return $value;$value=ltrim(str_replace('\\','/',$value),'/');return str_starts_with($value,'pages/')?'/'.$value:(str_starts_with($value,'uploads/')?'/pages/'.$value:'/assets/image/'.$value);}
+function sellerReviewAvatar(?string $value): ?string { $url = wanawanImageUrl($value, '', ''); return $url === '' ? null : $url; }
 ob_start(function(string $html) use($reviews):string{$index=0;return preg_replace_callback('#(<article class="review">.*?)(</article>)#s',function($match)use(&$index,$reviews){$review=$reviews[$index++]??null;if(!$review||empty($review['seller_reply']))return$match[0];$reply='<div style="grid-column:2;margin-top:12px;padding:13px 16px;border-left:3px solid #d586a4;border-radius:8px;background:#fff5f8"><strong style="color:#a34f70">คำตอบจากร้าน</strong><p style="margin:7px 0">'.nl2br(htmlspecialchars($review['seller_reply'])).'</p><small style="color:#998782">'.date('d/m/Y H:i',strtotime($review['seller_reply_at'])).'</small></div>';return$match[1].$reply.$match[2];},$html)??$html;});
 ?>
 <!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>รีวิว <?=htmlspecialchars($sellerName)?> - วนวรรณ</title><link rel="stylesheet" href="../assets/css/styles.css?v=<?= filemtime(__DIR__.'/../assets/css/styles.css') ?>"><style>

@@ -25,7 +25,7 @@ if($_SERVER['REQUEST_METHOD']==='POST'){
   if(!$error){$pdo->beginTransaction();try{$save=$pdo->prepare("INSERT INTO exchange_requests(exchange_id,requester_id,offered_exchange_id,message,status) VALUES(?,?,?,?,'pending')");$save->execute([$exchangeId,$viewerId,$offeredId?:null,$message?:null]);$requester=$pdo->prepare("SELECT COALESCE(NULLIF(display_name,''),email) FROM users WHERE user_id=?");$requester->execute([$viewerId]);$requesterName=$requester->fetchColumn()?:'สมาชิกวนวรรณ';wanawanNotifyUser($pdo, (int)$target['owner_id'], 'มีคำขอแลกเปลี่ยนใหม่', $requesterName.' ยื่นคำขอแลกเปลี่ยนหนังสือ “'.$target['title'].'”', 'exchange');$pdo->commit();$success='ส่งคำขอแลกเปลี่ยนเรียบร้อยแล้ว';}catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();$error='ไม่สามารถส่งคำขอได้ กรุณาลองใหม่';}}
  }
 }
-function erImage(?string $v):?string{if(!$v)return null;if(preg_match('#^https?://#i',$v))return $v;$v=ltrim(str_replace('\\','/',$v),'/');return str_starts_with($v,'uploads/')?'/pages/'.$v:'/assets/image/books/'.$v;}
+function erImage(?string $v): ?string { $url = wanawanImageUrl($v, '', 'books'); return $url === '' ? null : $url; }
 ?>
 <!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ยื่นคำขอแลกเปลี่ยน - วนวรรณ</title><link rel="stylesheet" href="../assets/css/styles.css?v=<?= filemtime(__DIR__.'/../assets/css/styles.css') ?>"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"><style>
 :root {

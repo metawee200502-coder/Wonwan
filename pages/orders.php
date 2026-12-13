@@ -120,12 +120,7 @@ foreach($orderRows as $o){
     $orders[]=$o;
 }
 
-function orderImage(?string $v):?string{
-    if(!$v)return null;
-    if(preg_match('#^https?://#i',$v))return $v;
-    $v=ltrim(str_replace('\\','/',$v),'/');
-    return str_starts_with($v,'uploads/')?'/pages/'.$v:'/assets/image/books/'.$v;
-}
+function orderImage(?string $v): ?string { $url = wanawanImageUrl($v, '', 'books'); return $url === '' ? null : $url; }
 
 function orderSellerName(array $item):string{
     return wanawanSellerName((string)($item['seller_name']??'ร้านวนวรรณ'),(string)($item['seller_type']??'user'));

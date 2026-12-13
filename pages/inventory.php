@@ -20,20 +20,7 @@ if ($role === 'publisher_admin') {
 }
 if (!$seller_id) { header('Location: dashboard.php'); exit; }
 
-function inventoryBookImage(?string $value): string {
-    if (!$value) return '/assets/image/minilogo.png';
-    $value = str_replace('\\', '/', trim($value));
-    if (preg_match('#^https?://#i', $value)) return $value;
-    $value = ltrim($value, '/');
-    if (str_starts_with($value, 'pages/uploads/')) return '/'.$value;
-    if (str_starts_with($value, 'uploads/')) {
-        if (is_file(__DIR__.'/../'.$value)) return '/'.$value;
-        if (is_file(__DIR__.'/'.$value)) return '/pages/'.$value;
-        return '/pages/'.$value;
-    }
-    if (str_starts_with($value, 'assets/')) return '/'.$value;
-    return '/assets/image/books/'.$value;
-}
+function inventoryBookImage(?string $value): string { return wanawanImageUrl($value, '/assets/image/minilogo.png', 'books'); }
 
 // ==================== POST Handler ====================
 $success_msg = ''; $error_msg = '';

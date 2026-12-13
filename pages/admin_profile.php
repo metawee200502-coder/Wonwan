@@ -17,19 +17,7 @@ $postTable=$isShop?'shop_posts':'publisher_posts';$postOwnerColumn=$isShop?'shop
 if (empty($_SESSION['publisher_profile_csrf'])) $_SESSION['publisher_profile_csrf']=bin2hex(random_bytes(24));
 $success=''; $error='';
 
-function publisherMediaUrl(?string $value): string {
-    if (!$value) return '';
-    $value=str_replace('\\','/',trim($value));
-    if (preg_match('#^https?://#i',$value)) return $value;
-    $value=ltrim($value,'/');
-    if (str_starts_with($value,'pages/')) return '/'.$value;
-    if (str_starts_with($value,'uploads/')) {
-        if (is_file(__DIR__.'/../'.$value)) return '/'.$value;
-        return '/pages/'.$value;
-    }
-    if (str_starts_with($value,'assets/')) return '/'.$value;
-    return '/assets/image/'.$value;
-}
+function publisherMediaUrl(?string $value): string { return wanawanImageUrl($value, '', ''); }
 function savePublisherImage(array $file,string $prefix,string $folder): string {
     if (($file['error']??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_OK || ($file['size']??0)>5*1024*1024) throw new RuntimeException('รูปภาพต้องมีขนาดไม่เกิน 5 MB');
     $mime=(new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);

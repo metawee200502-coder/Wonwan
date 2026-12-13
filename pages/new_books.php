@@ -95,12 +95,7 @@ unset($partner);
 $statBooks = (int)$pdo->query("SELECT COUNT(*) FROM books b LEFT JOIN publishers p ON b.seller_type='publisher' AND p.publisher_id=b.seller_id LEFT JOIN shops s ON b.seller_type='shop' AND s.shop_id=b.seller_id WHERE b.status='available' AND (b.book_type='new' OR b.condition_level='new') AND (b.seller_type='user' OR (b.seller_type='publisher' AND p.status='approved') OR (b.seller_type='shop' AND s.status='approved'))")->fetchColumn();
 $statPublishers = (int)$pdo->query("SELECT COUNT(DISTINCT b.seller_id) FROM books b LEFT JOIN publishers p ON b.seller_type='publisher' AND p.publisher_id=b.seller_id WHERE b.seller_type='publisher' AND b.status='available' AND (b.book_type='new' OR b.condition_level='new') AND p.status='approved'")->fetchColumn();
 
-function zoneImage(?string $value): ?string {
-    if (!$value) return null;
-    if (preg_match('#^https?://#i', $value)) return $value;
-    $value = ltrim(str_replace('\\', '/', $value), '/');
-    return str_starts_with($value, 'uploads/') ? '/pages/' . $value : '/assets/image/books/' . $value;
-}
+function zoneImage(?string $value): ?string { $url = wanawanImageUrl($value, '', 'books'); return $url === '' ? null : $url; }
 
 function renderZoneBooks(array $rows): void {
     if (!$rows) { echo '<p class="zone-empty">ไม่พบหนังสือตามตัวกรองที่เลือก</p>'; return; }

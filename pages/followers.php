@@ -27,12 +27,7 @@ $stmt=$pdo->prepare("
 $stmt->execute([$type,$targetId]);
 $followers=$stmt->fetchAll(PDO::FETCH_ASSOC);
 
-function followerImage(?string $value):?string{
-    if(!$value)return null;
-    if(preg_match('#^https?://#i',$value))return $value;
-    $value=ltrim(str_replace('\\','/',$value),'/');
-    return str_starts_with($value,'uploads/')?'/pages/'.$value:'/assets/image/profiles/'.$value;
-}
+function followerImage(?string $value): ?string { $url = wanawanImageUrl($value, '', 'profiles'); return $url === '' ? null : $url; }
 ?>
 <!doctype html>
 <html lang="th">

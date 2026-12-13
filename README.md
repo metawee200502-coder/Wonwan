@@ -166,3 +166,20 @@ wanawan_project/
 - `config/.htaccess` และ `api/.htaccess` ป้องกันการเปิดไฟล์ตั้งค่าโดยตรงผ่านเว็บ
 - `uploads/.htaccess` และ `pages/uploads/.htaccess` ห้ามรันสคริปต์ในโฟลเดอร์อัปโหลด
 - หน้าทดสอบ เช่น `pages/test_connection.php`, `api/simulate_webhook.php` และ `database/run_migration_v2.php` ไม่ควรเปิดใช้บนโฮสต์จริง
+
+## ทดสอบสิทธิ์และความปลอดภัยก่อน deploy
+
+```
+php tests/role_smoke_test.php http://wanawan_project.test
+```
+
+สคริปต์จะสร้างบัญชีทดสอบชั่วคราว 4 role เปิดทุกหน้าใน `pages/` และ `admin/`
+แล้วตรวจ HTTP 500, ข้อความ PHP error, CSRF token ในฟอร์ม, สิทธิ์หน้าแอดมิน
+และไฟล์ส่วนตัว จากนั้นลบข้อมูลทดสอบทั้งหมด (ใช้กับเครื่องพัฒนาหรือ staging เท่านั้น)
+
+## CSRF token
+
+ทุกหน้าที่โหลด `config/config.php` จะได้ CSRF token อัตโนมัติ ทั้งในฟอร์ม POST,
+`fetch` และ `XMLHttpRequest` ไม่ต้องเขียนเพิ่มในหน้าใหม่ แต่ต้องโหลด config **ก่อน** มี output
+ถ้าหน้าไหนส่งฟอร์มไม่ผ่าน (HTTP 403) ให้ใส่ `'csrf_token_mode' => 'log'` ใน `config/db.local.php`
+ชั่วคราว แล้วดูบรรทัด `[csrf]` ใน error log

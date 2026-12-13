@@ -66,7 +66,7 @@ $totalRevenue = (float)$revQ->fetchColumn();
 $netRevenue = $totalRevenue * 0.85; // Mocking 15% GP deduction for display
 
 $sq=$pdo->prepare("SELECT COUNT(*) total,SUM(payment_status='paid' AND shipping_status IN('pending','packing')) paid,SUM(shipping_status='shipped') shipping,SUM(shipping_status='delivered') completed,SUM(payment_status='cancelled' OR shipping_status='cancelled') cancelled,SUM(shipping_status='returned') returned FROM (SELECT DISTINCT o.* FROM orders o JOIN order_items oi ON oi.order_id=o.order_id JOIN books b ON b.book_id=oi.book_id WHERE b.seller_type='user' AND b.seller_id=?) x");$sq->execute([$userId]);$stat=$sq->fetch(PDO::FETCH_ASSOC)?:[];
-function smImg(?string $v):?string{if(!$v)return null;$v=ltrim(str_replace('\\','/',$v),'/');return preg_match('#^https?://#',$v)?$v:(str_starts_with($v,'uploads/')?'/pages/'.$v:'/assets/image/books/'.$v);}
+function smImg(?string $v): ?string { $url = wanawanImageUrl($v, '', 'books'); return $url === '' ? null : $url; }
 function smSlip(?string $v):?string{if(!$v)return null;$v=ltrim(str_replace('\\','/',$v),'/');return '/pages/'.$v;}
 function smStatus(array $o):array{if($o['shipping_status']==='returned')return['คืนสินค้า/คืนเงิน','cancel'];if($o['payment_status']==='cancelled'||$o['shipping_status']==='cancelled')return['ยกเลิกแล้ว','cancel'];if($o['shipping_status']==='delivered')return['สำเร็จแล้ว','done'];if($o['shipping_status']==='shipped')return['กำลังจัดส่ง','ship'];if($o['payment_status']==='paid')return['รอจัดส่ง','paid'];return['รอชำระ','wait'];}
 $profile_active='market';

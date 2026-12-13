@@ -75,12 +75,7 @@ foreach ($recommendedSellers as &$seller) {
 }
 unset($seller);
 
-function usedImage(?string $value): ?string {
-    if (!$value) return null;
-    if (preg_match('#^https?://#i',$value)) return $value;
-    $value=ltrim(str_replace('\\','/',$value),'/');
-    return str_starts_with($value,'uploads/') ? '/pages/'.$value : '/assets/image/books/'.$value;
-}
+function usedImage(?string $value): ?string { $url = wanawanImageUrl($value, '', 'books'); return $url === '' ? null : $url; }
 ?>
 <!DOCTYPE html>
 <html lang="th">

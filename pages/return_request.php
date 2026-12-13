@@ -127,14 +127,7 @@ if (empty($_SESSION['return_request_csrf'])) {
     $_SESSION['return_request_csrf'] = bin2hex(random_bytes(24));
 }
 
-function returnItemImg(?string $v): string {
-    if (!$v) return '/assets/image/minilogo.png';
-    $v = str_replace('\\', '/', trim($v));
-    if (preg_match('#^https?://#i', $v)) return $v;
-    $v = ltrim($v, '/');
-    if (str_starts_with($v, 'pages/uploads/') || str_starts_with($v, 'uploads/')) return '/pages/' . ltrim($v, 'pages/');
-    return '/assets/image/books/' . $v;
-}
+function returnItemImg(?string $v): string { return wanawanImageUrl($v, '/assets/image/minilogo.png', 'books'); }
 ?>
 <!DOCTYPE html>
 <html lang="th">

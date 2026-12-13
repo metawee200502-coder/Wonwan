@@ -8,15 +8,7 @@ $q=$pdo->prepare("SELECT c.*,u.display_name,u.profile_image,(SELECT message_text
 $active=null;$messages=[];$book=null;if($conversationId){$q=$pdo->prepare('SELECT c.*,u.display_name FROM chat_conversations c JOIN users u ON u.user_id=c.customer_user_id WHERE c.conversation_id=? AND c.seller_type=? AND c.seller_id=?');$q->execute([$conversationId,$type,$sellerId]);$active=$q->fetch(PDO::FETCH_ASSOC);if($active){$q=$pdo->prepare('SELECT m.*,u.display_name FROM chat_messages m JOIN users u ON u.user_id=m.sender_user_id WHERE m.conversation_id=? ORDER BY m.message_id');$q->execute([$conversationId]);$messages=$q->fetchAll(PDO::FETCH_ASSOC);$pdo->prepare('UPDATE chat_messages SET is_read=1 WHERE conversation_id=? AND sender_user_id<>?')->execute([$conversationId,$userId]);if($active['referenced_book_id']){$q=$pdo->prepare('SELECT * FROM books WHERE book_id=?');$q->execute([$active['referenced_book_id']]);$book=$q->fetch(PDO::FETCH_ASSOC);}}}
 if($active){$peerProfile=$pdo->prepare('SELECT profile_image FROM users WHERE user_id=?');$peerProfile->execute([(int)$active['customer_user_id']]);$active['profile_image']=$peerProfile->fetchColumn()?:null;}
 $threadUnreadStmt=$pdo->prepare('SELECT COUNT(*) FROM chat_messages WHERE conversation_id=? AND is_read=0 AND sender_user_id=?');foreach($threads as &$thread){$threadUnreadStmt->execute([(int)$thread['conversation_id'],(int)$thread['customer_user_id']]);$thread['unread_count']=(int)$threadUnreadStmt->fetchColumn();}unset($thread);
-function acImg(?string $v):?string{
-    if(!$v)return null;
-    if(preg_match('#^https?://#i',$v))return $v;
-    $v=ltrim(str_replace('\\','/',$v),'/');
-    if(str_starts_with($v,'pages/'))return '/'.$v;
-    if(str_starts_with($v,'uploads/'))return '/pages/'.$v;
-    if(str_starts_with($v,'assets/'))return '/'.$v;
-    return '/assets/image/books/'.$v;
-}
+function acImg(?string $v): ?string { $url = wanawanImageUrl($v, '', 'books'); return $url === '' ? null : $url; }
 $adminChatError=trim((string)($_GET['error']??''));
 ob_start(function(string $html) use($messages,$adminChatError,$conversationId,$active,$threads):string{
     $lastReadOwnMessageId=0;

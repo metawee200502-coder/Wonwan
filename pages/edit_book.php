@@ -71,19 +71,7 @@ if (!$book) {
     exit;
 }
 
-function editBookImageUrl(?string $value): string {
-    if (!$value) return '';
-    $value = str_replace('\\', '/', trim($value));
-    if (preg_match('#^https?://#i', $value)) return $value;
-    $value = ltrim($value, '/');
-    if (str_starts_with($value, 'pages/uploads/')) return '/'.$value;
-    if (str_starts_with($value, 'uploads/')) {
-        if (is_file(__DIR__.'/../'.$value)) return '/'.$value;
-        return '/pages/'.$value;
-    }
-    if (str_starts_with($value, 'assets/')) return '/'.$value;
-    return '/assets/image/books/'.$value;
-}
+function editBookImageUrl(?string $value): string { return wanawanImageUrl($value, '', 'books'); }
 
 function editBookLocalImage(?string $value): ?string {
     if (!$value || preg_match('#^https?://#i', $value)) return null;

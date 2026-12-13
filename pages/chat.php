@@ -3,15 +3,7 @@ session_start();
 if(empty($_SESSION['user_id'])){header('Location:/pages/login.php');exit;}
 require_once __DIR__.'/../config/config.php';$userId=(int)$_SESSION['user_id'];
 if(empty($_SESSION['chat_csrf']))$_SESSION['chat_csrf']=bin2hex(random_bytes(24));
-function chatImage(?string $v):?string{
-    if(!$v)return null;
-    if(preg_match('#^https?://#i',$v))return $v;
-    $v=ltrim(str_replace('\\','/',$v),'/');
-    if(str_starts_with($v,'pages/'))return '/'.$v;
-    if(str_starts_with($v,'uploads/'))return '/pages/'.$v;
-    if(str_starts_with($v,'assets/'))return '/'.$v;
-    return '/assets/image/books/'.$v;
-}
+function chatImage(?string $v): ?string { $url = wanawanImageUrl($v, '', 'books'); return $url === '' ? null : $url; }
 function sellerInfo(PDO $pdo,string $type,int $id):?array{if($type==='publisher'){$q=$pdo->prepare("SELECT publisher_id id,company_name name,profile_image FROM publishers WHERE publisher_id=?");}elseif($type==='shop'){$q=$pdo->prepare("SELECT shop_id id,shop_name name,profile_image FROM shops WHERE shop_id=?");}elseif($type==='user'){$q=$pdo->prepare("SELECT user_id id,COALESCE(NULLIF(display_name,''),email) name,profile_image FROM users WHERE user_id=?");}else return null;$q->execute([$id]);return $q->fetch(PDO::FETCH_ASSOC)?:null;}
 $type=in_array($_GET['seller_type']??'', ['publisher','shop','user'],true)?$_GET['seller_type']:'';$sellerId=(int)($_GET['seller_id']??0);$bookId=(int)($_GET['book_id']??0);$exchangeId=(int)($_GET['exchange_id']??0);
 if($type&&$sellerId){

@@ -11,20 +11,8 @@ if (!$id) {
     exit('ไม่พบรายการหนังสือ');
 }
 
-function bookImageUrl(?string $value): ?string {
-    if (!$value) return null;
-    if (preg_match('#^https?://#i', $value)) return $value;
-    $value = ltrim(str_replace('\\', '/', $value), '/');
-    if (str_starts_with($value, 'pages/')) return '/' . $value;
-    if (str_starts_with($value, 'uploads/')) return '/pages/' . $value;
-    return '/assets/image/books/' . $value;
-}
-function reviewerImageUrl(?string $value): ?string {
-    if (!$value) return null;
-    if (preg_match('#^https?://#i', $value)) return $value;
-    $value = ltrim(str_replace('\\', '/', $value), '/');
-    return str_starts_with($value, 'uploads/') ? '/pages/' . $value : '/assets/image/' . $value;
-}
+function bookImageUrl(?string $value): ?string { $url = wanawanImageUrl($value, '', 'books'); return $url === '' ? null : $url; }
+function reviewerImageUrl(?string $value): ?string { $url = wanawanImageUrl($value, '', ''); return $url === '' ? null : $url; }
 
 if ($source === 'exchange') {
     $stmt = $pdo->prepare('SELECT e.*, u.display_name AS seller_name, u.email AS seller_email, u.latitude, u.longitude FROM exchanges e LEFT JOIN users u ON u.user_id = e.owner_id WHERE e.exchange_id = ?');

@@ -11,7 +11,7 @@ Options -Indexes
     # ไฟล์/โฟลเดอร์ที่ขึ้นต้นด้วยจุด เช่น .git .env .vscode (ยกเว้น .well-known)
     RedirectMatch 404 "/\.(?!well-known)"
     # โฟลเดอร์สำหรับพัฒนา/ดีพลอย/ไลบรารี
-    RedirectMatch 404 "(^|/)(deploy_package|database|ai_eval|vendor|paper_figures?)(/|$)"
+    RedirectMatch 404 "(^|/)(deploy_package|database|ai_eval|vendor|paper_figures?|tests)(/|$)"
     # ไฟล์ข้อมูล เอกสาร สำรอง และไฟล์ตั้งค่าของ composer/editor
     RedirectMatch 404 "(?i)\.(sql|zip|rar|7z|gz|tar|docx?|xlsx?|pptx?|md|csv|gs|bak|old|log|ini|example|code-workspace)$"
     RedirectMatch 404 "(^|/)composer\.(json|lock)$"

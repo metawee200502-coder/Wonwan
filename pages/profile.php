@@ -51,7 +51,7 @@ $provStmt = $pdo->prepare("
 ");
 $provStmt->execute([$userId, $userId]);
 $sellerProvince = $provStmt->fetchColumn() ?: '';
-function profileImage(?string $v):?string{if(!$v)return null;if(preg_match('#^https?://#i',$v))return $v;$v=ltrim($v,'/');return str_starts_with($v,'uploads/')?'/pages/'.$v:'/assets/image/'.$v;}
+function profileImage(?string $v): ?string { $url = wanawanImageUrl($v, '', ''); return $url === '' ? null : $url; }
 ?>
 <script>
 document.addEventListener('DOMContentLoaded',()=>{
