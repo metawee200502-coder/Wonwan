@@ -26,6 +26,9 @@ if (!in_array($role, ['shop_admin', 'publisher_admin'], true)) {
     exit;
 }
 
+// --- CSRF: ต้องส่ง csrf_token (ฟอร์ม) หรือ header X-CSRF-Token มาด้วย ---
+wanawanCsrfRequireToken();
+
 $userId = (int)$_SESSION['user_id'];
 $sellerType = $role === 'publisher_admin' ? 'publisher' : 'shop';
 

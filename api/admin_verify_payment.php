@@ -9,6 +9,8 @@ if (empty($_SESSION['user_id']) || $_SESSION['role'] !== 'super_admin') {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    // CSRF: ต้องส่ง csrf_token (ฟอร์ม) หรือ header X-CSRF-Token มาด้วย
+    wanawanCsrfRequireToken();
     $orderId = $_POST['order_id'] ?? null;
     
     if (!$orderId) {

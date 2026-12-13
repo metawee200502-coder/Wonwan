@@ -1,6 +1,7 @@
 <?php
 date_default_timezone_set('Asia/Bangkok');
 require_once __DIR__ . '/headers.php';
+require_once __DIR__ . '/csrf.php';
 require_once __DIR__ . '/external_notifications.php';
 if (!function_exists('wanawanSellerName')) {
     function wanawanSellerName(?string $name, string $type): string {
