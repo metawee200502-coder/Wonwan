@@ -1,0 +1,103 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# Wanawan Project – Apache Performance & Security Configuration
+# ═══════════════════════════════════════════════════════════════════════════════
+
+# ─── ปิดการแสดงรายชื่อไฟล์ในโฟลเดอร์ (Directory Listing) ───────────────────────
+Options -Indexes
+
+# ─── ซ่อนไฟล์/โฟลเดอร์ที่ไม่ควรเข้าถึงผ่านเว็บ (ตอบ 404) ──────────────────────
+# PHP ยัง require ไฟล์เหล่านี้ผ่านระบบไฟล์ได้ตามปกติ
+<IfModule mod_alias.c>
+    # ไฟล์/โฟลเดอร์ที่ขึ้นต้นด้วยจุด เช่น .git .env .vscode (ยกเว้น .well-known)
+    RedirectMatch 404 "/\.(?!well-known)"
+    # โฟลเดอร์สำหรับพัฒนา/ดีพลอย/ไลบรารี
+    RedirectMatch 404 "(^|/)(deploy_package|database|ai_eval|vendor|paper_figures?)(/|$)"
+    # ไฟล์ข้อมูล เอกสาร สำรอง และไฟล์ตั้งค่าของ composer/editor
+    RedirectMatch 404 "(?i)\.(sql|zip|rar|7z|gz|tar|docx?|xlsx?|pptx?|md|csv|gs|bak|old|log|ini|example|code-workspace)$"
+    RedirectMatch 404 "(^|/)composer\.(json|lock)$"
+</IfModule>
+
+# ─── Gzip Compression (ลด TTFB / ลดขนาดการส่งข้อมูล) ─────────────────────────
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css
+    AddOutputFilterByType DEFLATE text/javascript application/javascript application/x-javascript
+    AddOutputFilterByType DEFLATE application/json application/xml
+    AddOutputFilterByType DEFLATE application/font-woff application/font-woff2
+    AddOutputFilterByType DEFLATE image/svg+xml
+
+    # ข้าม browser เก่าที่ compression มีปัญหา
+    BrowserMatch ^Mozilla/4 gzip-only-text/html
+    BrowserMatch ^Mozilla/4\.0[678] no-gzip
+    BrowserMatch \bMSIE !no-gzip !gzip-only-text/html
+</IfModule>
+
+# ─── Brotli Compression (ถ้า server รองรับ) ───────────────────────────────────
+<IfModule mod_brotli.c>
+    AddOutputFilterByType BROTLI_COMPRESS text/html text/plain text/xml text/css
+    AddOutputFilterByType BROTLI_COMPRESS text/javascript application/javascript application/x-javascript
+    AddOutputFilterByType BROTLI_COMPRESS application/json application/xml
+    AddOutputFilterByType BROTLI_COMPRESS image/svg+xml
+</IfModule>
+
+# ─── Cache-Control & Expires (ตามข้อเสนอแนะ) ─────────────────────────────────
+# ไฟล์ static: max-age=31536000 + immutable (1 ปี ไม่ต้อง revalidate)
+# HTML pages : max-age=3600 + must-revalidate พร้อม ETag
+<IfModule mod_expires.c>
+    ExpiresActive On
+
+    # Static assets – 1 ปี (immutable จัดการผ่าน mod_headers ด้านล่าง)
+    ExpiresByType text/css                  "access plus 1 year"
+    ExpiresByType text/javascript           "access plus 1 year"
+    ExpiresByType application/javascript    "access plus 1 year"
+    ExpiresByType image/png                 "access plus 1 year"
+    ExpiresByType image/jpg                 "access plus 1 year"
+    ExpiresByType image/jpeg                "access plus 1 year"
+    ExpiresByType image/gif                 "access plus 1 year"
+    ExpiresByType image/webp                "access plus 1 year"
+    ExpiresByType image/svg+xml             "access plus 1 year"
+    ExpiresByType application/font-woff     "access plus 1 year"
+    ExpiresByType application/font-woff2    "access plus 1 year"
+    ExpiresByType font/woff                 "access plus 1 year"
+    ExpiresByType font/woff2                "access plus 1 year"
+
+    # HTML – 1 ชั่วโมง พร้อม revalidate ด้วย ETag (ตามข้อเสนอแนะ)
+    ExpiresByType text/html                 "access plus 1 hour"
+</IfModule>
+
+# ─── Cache-Control Headers (immutable สำหรับ static files) ────────────────────
+<IfModule mod_headers.c>
+    # Static assets: max-age=31536000, immutable (ตามข้อเสนอแนะ)
+    <FilesMatch "\.(css|js|png|jpg|jpeg|gif|webp|svg|ico|woff|woff2|ttf|eot)$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+
+    # HTML pages: max-age=3600 + must-revalidate + ETag (ยกเว้น API และ handler ต่างๆ)
+    <FilesMatch "\.php$">
+        Header set Cache-Control "public, max-age=3600, must-revalidate"
+    </FilesMatch>
+
+    # API และ Realtime endpoints: ห้ามแคชเด็ดขาด
+    <If "%{REQUEST_URI} =~ m#/(api|handlers)/#">
+        Header set Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
+        Header set Pragma "no-cache"
+        Header set Expires "Mon, 26 Jul 1997 05:00:00 GMT"
+    </If>
+
+    # เปิด ETag สำหรับการตรวจสอบ cache (ตามข้อเสนอแนะ)
+    Header unset Pragma
+</IfModule>
+
+# ─── ETag – เปิดใช้งาน (ตามข้อเสนอแนะ) ──────────────────────────────────────
+FileETag MTime Size
+
+# ─── Keep-Alive – ลด connection overhead (ช่วยลด TTFB) ───────────────────────
+<IfModule mod_headers.c>
+    Header set Connection keep-alive
+</IfModule>
+
+# ─── Server-side Caching hints (ช่วยลด TTFB) ─────────────────────────────────
+# เปิด OPcache ผ่าน php.ini ของ Laragon เพื่อเร่งการประมวลผล PHP
+# php_value opcache.enable 1
+# php_value opcache.memory_consumption 128
+# php_value opcache.max_accelerated_files 4000
+
