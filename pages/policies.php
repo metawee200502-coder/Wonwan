@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
-session_start();
+require_once __DIR__ . '/../config/config.php'; // ตั้งค่า session cookie และ CSRF token ก่อนมี output
+if (session_status() === PHP_SESSION_NONE) session_start();
 $breadcrumbs = [
     ['label' => 'หน้าหลัก', 'url' => '/pages/home.php'],
     ['label' => 'ข้อกำหนดและนโยบายความเป็นส่วนตัว', 'url' => '']

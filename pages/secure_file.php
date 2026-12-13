@@ -148,5 +148,6 @@ header('Cache-Control: private, no-store');
 header('X-Content-Type-Options: nosniff');
 header("Content-Security-Policy: default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox");
 header('Content-Disposition: ' . ($inline ? 'inline' : 'attachment') . '; filename="' . $name . '"');
+while (ob_get_level() > 0) ob_end_clean(); // ส่งไฟล์ตรง ไม่ผ่าน output buffer
 readfile($realFile);
 exit;

@@ -1,4 +1,5 @@
-<?php session_start();
+<?php require_once __DIR__ . '/../config/config.php'; // ตั้งค่า session cookie และ CSRF token ก่อนมี output
+if (session_status() === PHP_SESSION_NONE) session_start();
 if (!empty($_SESSION['user_id'])) {
     if (($_SESSION['role'] ?? '') === 'super_admin') {
         header('Location: /admin/index.php');

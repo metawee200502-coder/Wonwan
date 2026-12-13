@@ -1,6 +1,7 @@
 <?php
 // เริ่ม session ใหม่ทุกครั้งที่เข้าหน้านี้ เพื่อเคลียร์ข้อมูลการสมัครสำนักพิมพ์เก่า (ถ้ามี)
-session_start();
+require_once __DIR__ . '/../config/config.php'; // ตั้งค่า session cookie และ CSRF token ก่อนมี output
+if (session_status() === PHP_SESSION_NONE) session_start();
 unset($_SESSION['publisher_register']);
 ?>
 <!DOCTYPE html>
