@@ -15,3 +15,20 @@
 /process/uploads/publisher_documents/*
 !.htaccess
 /config/google_books.local.php
+/pages/uploads/chat/*
+/pages/uploads/returns/*
+/pages/uploads/qc/*
+/uploads/returns/*
+/uploads/qc/*
+/uploads/disputes/*
+!.htaccess
+
+# เอกสารงานวิจัย รูปประกอบ และไฟล์ที่สร้างขึ้น (ไม่ใช่โค้ดเว็บ)
+/*.docx
+/*.xlsx
+/Methodology_revised_draft.md
+/docs_wanawan_*.html
+/paper_figures/
+/deploy_package/
+/ai_eval/eval_config.php
+/ai_eval/results/

@@ -1,6 +1,6 @@
 <?php
 /**
- * เปิดไฟล์ส่วนตัว (บัตรประชาชน เอกสารบริษัท สลิปโอนเงิน) หลังตรวจสิทธิ์
+ * เปิดไฟล์ส่วนตัว (บัตรประชาชน เอกสารบริษัท สลิปโอนเงิน รูปแชท รูปหลักฐานคืนสินค้า/ข้อพิพาท รูป QC) หลังตรวจสิทธิ์
  * ─────────────────────────────────────────────────────────────
  * โฟลเดอร์ที่เก็บไฟล์เหล่านี้มี .htaccess ส่งทุกคำขอมาที่สคริปต์นี้
  * URL เดิม เช่น /pages/uploads/payment_slips/slip_x.png จึงยังใช้ได้เหมือนเดิม
@@ -30,6 +30,13 @@ $protected = [
     'uploads/payments/'                    => $root . '/uploads/payments',
     'uploads/publisher_documents/'         => $root . '/uploads/publisher_documents',
     'process/uploads/publisher_documents/' => $root . '/process/uploads/publisher_documents',
+    // รูปในแชท รูปหลักฐานคืนสินค้า/ข้อพิพาท และรูปตรวจ QC
+    'pages/uploads/chat/'                  => $root . '/pages/uploads/chat',
+    'pages/uploads/returns/'               => $root . '/pages/uploads/returns',
+    'pages/uploads/qc/'                    => $root . '/pages/uploads/qc',
+    'uploads/returns/'                     => $root . '/uploads/returns',
+    'uploads/qc/'                          => $root . '/uploads/qc',
+    'uploads/disputes/'                    => $root . '/uploads/disputes',
 ];
 
 // ต้องล็อกอินก่อน (ตรวจก่อนดูว่ามีไฟล์หรือไม่ เพื่อไม่บอกใบ้ว่าไฟล์มีอยู่จริง)
@@ -82,11 +89,39 @@ function secureFileAllowed(PDO $pdo, string $name): bool {
            LEFT JOIN exchanges oe ON oe.exchange_id = er.offered_exchange_id
           WHERE t.deposit_slip_url LIKE :f
             AND (t.owner_id = :u OR er.requester_id = :u OR e.owner_id = :u OR oe.owner_id = :u) LIMIT 1",
+        // รูปในแชท: ลูกค้า หรือผู้ขาย/ทีมงานของบทสนทนา
+        "SELECT 1 FROM chat_messages m JOIN chat_conversations c ON c.conversation_id = m.conversation_id
+          WHERE m.image_path LIKE :f
+            AND (c.customer_user_id = :u
+              OR (c.seller_type = 'user' AND c.seller_id = :u)
+              OR (c.seller_type = 'shop' AND c.seller_id IN (SELECT shop_id FROM shop_staff WHERE user_id = :u))
+              OR (c.seller_type = 'publisher' AND c.seller_id IN (SELECT publisher_id FROM publisher_staff WHERE user_id = :u)))
+          LIMIT 1",
+        // รูปหลักฐานคืนสินค้า: ผู้ขอคืน หรือผู้ขาย/ทีมงาน
+        "SELECT 1 FROM return_requests r
+          WHERE r.evidence_url LIKE :f
+            AND (r.user_id = :u
+              OR (r.seller_type = 'user' AND r.seller_id = :u)
+              OR (r.seller_type = 'shop' AND r.seller_id IN (SELECT shop_id FROM shop_staff WHERE user_id = :u))
+              OR (r.seller_type = 'publisher' AND r.seller_id IN (SELECT publisher_id FROM publisher_staff WHERE user_id = :u)))
+          LIMIT 1",
+        // รูปหลักฐานข้อพิพาทออเดอร์: ผู้เปิดข้อพิพาท (แอดมินผ่านเงื่อนไขด้านบนแล้ว)
+        "SELECT 1 FROM disputes d WHERE d.proof_image LIKE :f AND d.user_id = :u LIMIT 1",
+        // รูปตรวจ QC: คู่แลกเปลี่ยนของคำขอนั้น (photo_urls เก็บเป็น JSON array)
+        "SELECT 1 FROM admin_qc_reports q
+           JOIN exchange_requests er ON er.request_id = q.request_id
+           JOIN exchanges e ON e.exchange_id = er.exchange_id
+           LEFT JOIN exchanges oe ON oe.exchange_id = er.offered_exchange_id
+          WHERE q.photo_urls LIKE :fj
+            AND (q.item_owner_id = :u OR er.requester_id = :u OR e.owner_id = :u OR oe.owner_id = :u) LIMIT 1",
     ];
     foreach ($checks as $sql) {
         try {
             $stmt = $pdo->prepare($sql);
-            $stmt->execute([':f' => $like, ':u' => $uid]);
+            $params = [':u' => $uid];
+            if (str_contains($sql, ':fj')) $params[':fj'] = '%/' . addcslashes($name, '\\%_') . '"%';
+            if (preg_match('/:f\b/', $sql)) $params[':f'] = $like;
+            $stmt->execute($params);
             if ($stmt->fetchColumn()) return true;
         } catch (Throwable $e) {
             error_log('[secure_file] ' . $e->getMessage());
@@ -104,14 +139,14 @@ if (function_exists('finfo_open')) {
     finfo_close($fi);
 }
 // แสดงในหน้าเว็บได้เฉพาะรูปและ PDF ไฟล์ชนิดอื่นให้ดาวน์โหลด
-$inline = in_array($mime, ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf'], true);
+$inline = in_array($mime, ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf', 'video/mp4', 'video/webm'], true);
 
 header_remove('Pragma');
 header('Content-Type: ' . $mime);
 header('Content-Length: ' . filesize($realFile));
 header('Cache-Control: private, no-store');
 header('X-Content-Type-Options: nosniff');
-header("Content-Security-Policy: default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox");
+header("Content-Security-Policy: default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox");
 header('Content-Disposition: ' . ($inline ? 'inline' : 'attachment') . '; filename="' . $name . '"');
 readfile($realFile);
 exit;

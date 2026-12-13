@@ -1,5 +1,14 @@
 <?php
-session_start();
+// โหลด config เพื่อใช้การตรวจ Origin (CSRF) และค่า session cookie ที่ปลอดภัย
+require_once __DIR__ . '/../config/config.php';
+
+// ออกจากระบบได้เฉพาะผ่าน POST (ฟอร์มในเมนู) กันเว็บอื่นแอบฝังลิงก์ให้ผู้ใช้หลุดออกจากระบบ
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+    header('Location: /pages/home.php');
+    exit;
+}
+
+if (session_status() === PHP_SESSION_NONE) session_start();
 
 $_SESSION = [];
 
