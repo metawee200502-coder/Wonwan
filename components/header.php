@@ -839,7 +839,7 @@ if (!empty($_SESSION['user_id'])) {
                         src="<?= htmlspecialchars($_SESSION['avatar'] ?? '') ?>"
                         alt="<?= htmlspecialchars($_SESSION['email'] ?? 'User') ?>"
                         class="header-avatar"
-                        onerror="this.src='https://ui-avatars.com/api/?name=<?= urlencode($_SESSION['email'] ?? 'U') ?>&background=C97B8B&color=fff&size=40&rounded=true'"
+                        onerror="this.onerror=null;this.src='/assets/image/default_avatar.svg'"
                     >
                 </a>
             <?php else: ?>
@@ -985,7 +985,7 @@ if (!empty($_SESSION['user_id'])) {
         <?php if (!empty($mobileUser)): ?>
         <div class="msb-user">
             <a href="/pages/profile.php" class="msb-user-info" style="text-decoration: none; color: inherit;">
-                <?php $mAvatar = !empty($mobileUser['profile_image']) ? (str_starts_with($mobileUser['profile_image'],'http') ? $mobileUser['profile_image'] : (str_starts_with($mobileUser['profile_image'],'uploads/') ? '/pages/'.$mobileUser['profile_image'] : '/assets/image/'.$mobileUser['profile_image'])) : 'https://ui-avatars.com/api/?name='.urlencode($mobileUser['display_name'] ?: $mobileUser['email']).'&background=C97B8B&color=fff'; ?>
+                <?php $mAvatar = !empty($mobileUser['profile_image']) ? (str_starts_with($mobileUser['profile_image'],'http') ? $mobileUser['profile_image'] : (str_starts_with($mobileUser['profile_image'],'uploads/') ? '/pages/'.$mobileUser['profile_image'] : '/assets/image/'.$mobileUser['profile_image'])) : '/assets/image/default_avatar.svg'; ?>
                 <img src="<?= htmlspecialchars($mAvatar) ?>" class="msb-avatar" alt="">
                 <div class="msb-user-details">
                     <h3 class="msb-user-name">

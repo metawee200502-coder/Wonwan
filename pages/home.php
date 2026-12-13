@@ -627,7 +627,7 @@ try {
                     <a class="top-book-slide <?= $index === 0 ? 'active' : '' ?>"
                        href="/pages/book_detail.php?id=<?= (int)$topBook['book_id'] ?>">
                         <div class="top-book-cover">
-                            <img src="<?= htmlspecialchars($topBook['image_url']) ?>"
+                            <img src="<?= htmlspecialchars($topBook['image_url']) ?>"<?= $index > 0 ? ' loading="lazy" decoding="async"' : '' ?>
                                  alt="ปกหนังสือ <?= htmlspecialchars($topBook['title']) ?>">
                         </div>
                         <div class="top-book-detail">

@@ -477,7 +477,7 @@ body {background: #fdfdfd;}
 
                     <?php foreach($o['items'] as $index=>$item):if($index>0)continue;?>
                     <div class="card-body">
-                        <img class="book-image" src="<?=htmlspecialchars(smImg($item['image_cover']??null)?:'/assets/image/placeholder.png')?>" alt="">
+                        <img class="book-image" loading="lazy" decoding="async" src="<?=htmlspecialchars(smImg($item['image_cover']??null)?:'/assets/image/placeholder.png')?>" alt="">
                         <div class="book-details">
                             <div class="book-badges">
                                 <span class="badge-cat"><?=htmlspecialchars($item['category']??'ทั่วไป')?></span>

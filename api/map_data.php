@@ -5,6 +5,19 @@ header('Content-Type: application/json; charset=utf-8');
 
 $type = $_GET['type'] ?? 'books';
 
+// พิกัดของผู้ใช้ทั่วไป (ไม่ใช่ร้านค้า) มักเป็นที่อยู่บ้าน: ปัดเป็นทศนิยม 2 ตำแหน่ง (ประมาณ 1 กม.)
+// พอสำหรับค้นหาหนังสือใกล้ตัว โดยไม่เปิดเผยตำแหน่งบ้านที่แน่นอน
+function mapDataBlurPersonal(array $rows, string $typeKey): array {
+    foreach ($rows as &$row) {
+        if (($row[$typeKey] ?? '') === 'user') {
+            $row['latitude'] = number_format(round((float)$row['latitude'], 2), 2, '.', '');
+            $row['longitude'] = number_format(round((float)$row['longitude'], 2), 2, '.', '');
+        }
+    }
+    unset($row);
+    return $rows;
+}
+
 try {
     if ($type === 'shops') {
         // ดึงพิกัดผู้ใช้และร้านค้าแบบไม่ซ้ำ (หนึ่งผู้ใช้/ร้านค้า = หนึ่งพิกัด)
@@ -20,7 +33,7 @@ try {
             FROM (
                 SELECT 
                     user_id as id, 
-                    COALESCE(NULLIF(display_name, ''), email) as name, 
+                    COALESCE(NULLIF(display_name, ''), 'ผู้ใช้วนวรรณ') as name, 
                     profile_image, 
                     latitude, 
                     longitude, 
@@ -28,6 +41,8 @@ try {
                     'user' as partner_type
                 FROM users 
                 WHERE latitude IS NOT NULL AND longitude IS NOT NULL
+                  AND (EXISTS (SELECT 1 FROM books ub WHERE ub.seller_type = 'user' AND ub.seller_id = users.user_id AND ub.status = 'available')
+                       OR EXISTS (SELECT 1 FROM exchanges ue WHERE ue.owner_id = users.user_id AND ue.status = 'open'))
                 
                 UNION
                 
@@ -47,7 +62,7 @@ try {
                 -- ดึงพิกัดเพิ่มเติมจากหนังสือที่ผู้ใช้/ร้านค้าเคยลงขาย กรณีไม่ได้ตั้งค่าพิกัดโปรไฟล์
                 SELECT 
                     b.seller_id as id,
-                    COALESCE(NULLIF(u.display_name, ''), u.email) as name,
+                    COALESCE(NULLIF(u.display_name, ''), 'ผู้ใช้วนวรรณ') as name,
                     u.profile_image,
                     b.seller_lat as latitude,
                     b.seller_lng as longitude,
@@ -73,7 +88,7 @@ try {
             ) as all_locations
             GROUP BY partner_type, id
         ");
-        $results = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $results = mapDataBlurPersonal($stmt->fetchAll(PDO::FETCH_ASSOC), 'partner_type');
         echo json_encode(['status' => 'success', 'data' => $results]);
     } else {
         // ดึงพิกัดหนังสือ
@@ -89,7 +104,7 @@ try {
                 b.seller_id,
                 b.condition_level,
                 CASE 
-                    WHEN b.seller_type = 'user' THEN COALESCE(NULLIF(u.display_name, ''), u.email)
+                    WHEN b.seller_type = 'user' THEN COALESCE(NULLIF(u.display_name, ''), 'ผู้ใช้วนวรรณ')
                     WHEN b.seller_type = 'shop' THEN s.shop_name
                     ELSE 'ไม่ทราบชื่อ'
                 END as seller_name
@@ -98,12 +113,13 @@ try {
             LEFT JOIN shops s ON b.seller_type = 'shop' AND b.seller_id = s.shop_id
             WHERE b.status = 'available' AND b.seller_lat IS NOT NULL AND b.seller_lng IS NOT NULL
         ");
-        $results = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $results = mapDataBlurPersonal($stmt->fetchAll(PDO::FETCH_ASSOC), 'seller_type');
         
         // เราควรทำ group หนังสือที่พิกัดเดียวกันหรือเปล่า? (สำหรับ prototype เอาแบบง่ายๆ ก่อน Leaflet มี Spiderfy ถ้าพิกัดทับกัน)
         echo json_encode(['status' => 'success', 'data' => $results]);
     }
 } catch (Exception $e) {
     http_response_code(500);
-    echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);
+    error_log('[map_data] ' . $e->getMessage());
+    echo json_encode(['status' => 'error', 'message' => 'โหลดข้อมูลแผนที่ไม่สำเร็จ']);
 }

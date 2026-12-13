@@ -148,12 +148,12 @@ foreach ($topSellers as $idx => &$ts) {
         $info = $pdo->query("SELECT shop_name, profile_image FROM shops WHERE shop_id = " . (int)$ts['seller_id'])->fetch(PDO::FETCH_ASSOC);
         $ts['name'] = $info['shop_name'] ?? 'ร้านค้าไม่ทราบชื่อ';
         $img = !empty($info['profile_image']) ? wanawanImageUrl($info['profile_image']) : null;
-        $ts['image'] = $img ?: 'https://ui-avatars.com/api/?name='.urlencode($ts['name']).'&background=random';
+        $ts['image'] = $img ?: '/assets/image/default_avatar.svg';
     } else {
         $info = $pdo->query("SELECT company_name, profile_image FROM publishers WHERE publisher_id = " . (int)$ts['seller_id'])->fetch(PDO::FETCH_ASSOC);
         $ts['name'] = $info['company_name'] ?? 'สำนักพิมพ์ไม่ทราบชื่อ';
         $img = !empty($info['profile_image']) ? wanawanImageUrl($info['profile_image']) : null;
-        $ts['image'] = $img ?: 'https://ui-avatars.com/api/?name='.urlencode($ts['name']).'&background=random';
+        $ts['image'] = $img ?: '/assets/image/default_avatar.svg';
     }
     // Mock data for UI demonstration
     $ts['rating'] = number_format(rand(45, 50)/10, 1);

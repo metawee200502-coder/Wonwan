@@ -481,7 +481,7 @@ $sourceTag = match ($source_seller_type) {
         </button>
 
         <?php if (!empty($image)): ?>
-            <img src="<?= htmlspecialchars($image) ?>"
+            <img src="<?= htmlspecialchars($image) ?>" loading="lazy" decoding="async"
                  alt="<?= htmlspecialchars($title ?? 'ไม่มีชื่อ') ?>"
                  class="book-card__cover">
         <?php else: ?>

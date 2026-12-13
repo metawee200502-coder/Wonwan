@@ -223,7 +223,7 @@ function renderZoneBooks(array $rows): void {
             <div class="hero-img-box">
                 <?php if($topBooks): foreach($topBooks as $index=>$topBook): ?>
                 <a class="top-book-slide <?=$index===0?'active':''?>" href="/pages/book_detail.php?id=<?=(int)$topBook['book_id']?>">
-                    <div class="top-book-cover"><img src="<?=htmlspecialchars($topBook['image_url'])?>" alt="ปกหนังสือ <?=htmlspecialchars($topBook['title'])?>"></div>
+                    <div class="top-book-cover"><img src="<?=htmlspecialchars($topBook['image_url'])?>"<?=$index>0?' loading="lazy" decoding="async"':''?> alt="ปกหนังสือ <?=htmlspecialchars($topBook['title'])?>"></div>
                     <div class="top-book-detail"><span class="top-book-rank">TOP <?=$index+1?></span><h3><?=htmlspecialchars($topBook['title'])?></h3><p class="top-book-author"><?=htmlspecialchars($topBook['author']?:'ไม่ระบุผู้เขียน')?></p><p class="top-book-store"><?=htmlspecialchars($topBook['seller_name'])?></p><strong class="top-book-price">฿<?=number_format((float)$topBook['price'],2)?></strong><span class="top-book-sold">สั่งซื้อแล้ว <?=number_format((int)$topBook['sold_count'])?> เล่ม</span></div>
                 </a>
                 <?php endforeach; ?><div class="top-book-dots"><?php foreach($topBooks as $index=>$topBook): ?><button class="top-book-dot <?=$index===0?'active':''?>" type="button" data-slide="<?=$index?>" aria-label="แสดงอันดับ <?=$index+1?>"></button><?php endforeach; ?></div>
