@@ -33,7 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>ตั้งค่าตำแหน่ง - วนวรรณ</title>
-    <link rel="stylesheet" href="../assets/css/styles.css?v=<?= filemtime(__DIR__.'/../assets/css/styles.css') ?>">
+    <?php require __DIR__ . '/../components/head_styles.php'; ?>
     <style>
         * { box-sizing: border-box; }
         .account { display: flex; max-width: 1280px; margin: auto; }

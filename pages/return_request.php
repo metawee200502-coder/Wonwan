@@ -136,7 +136,7 @@ function returnItemImg(?string $v): string { return wanawanImageUrl($v, '/assets
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>คืนสินค้า #<?= htmlspecialchars($order['order_number']) ?> - WANAWAN</title>
     <meta name="description" content="แบบฟอร์มขอคืนสินค้าสำหรับคำสั่งซื้อ #<?= htmlspecialchars($order['order_number']) ?>">
-    <link rel="stylesheet" href="../assets/css/styles.css?v=<?= filemtime(__DIR__.'/../assets/css/styles.css') ?>">
+    <?php require __DIR__ . '/../components/head_styles.php'; ?>
     <style>
         .modal-overlay {
             position: fixed; top: 0; left: 0; right: 0; bottom: 0;

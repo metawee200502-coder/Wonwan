@@ -1,0 +1,9 @@
+/* ย้ายมาจาก <style> ใน components/admin_sidebar.php (ขั้นที่ 2 จัดระเบียบ CSS) */
+/* CSS overrides for main content wrapper when sidebar is used */
+.admin-main-wrap {
+    margin-left: 260px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}

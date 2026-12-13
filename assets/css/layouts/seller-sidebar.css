@@ -1,0 +1,14 @@
+/* ย้ายมาจาก <style> ใน components/sidebar.php (ขั้นที่ 2 จัดระเบียบ CSS) */
+/* Seller Admin Pastel Pink Theme Overrides */
+.sidebar { background: #fce1e6 !important; border-right: 1px solid #eabac2 !important; }
+.sidebar-logo { border-bottom: 1px solid #f2e1e3 !important; }
+.sidebar-logo-text { color: #6e404a !important; }
+.sidebar-logo-sub { color: #a1747e !important; }
+.sidebar .nav-item { color: #704850 !important; }
+.sidebar .nav-item:hover, .sidebar .nav-item.active { background: #C97B8B !important; color: #fff !important; font-weight: 600 !important; }
+.sidebar-profile { border-top: 1px solid #f2e1e3 !important; }
+.profile-avatar { color: #C97B8B !important; }
+.profile-seller, .profile-name { color: #6e404a !important; }
+.profile-role { color: #a1747e !important; }
+.sidebar-logout { border: 1px solid #C97B8B !important; color: #C97B8B !important; }
+.profile-admin-name { font-size: 11px !important; color: #a1747e !important; margin-top: 3px !important; font-weight: 500 !important; line-height: 1.2 !important; }

@@ -115,7 +115,7 @@ $stStmt=$pdo->prepare("SELECT COUNT(*) FROM exchange_requests WHERE requester_id
 
 function xrImage(?string $v): ?string { $url = wanawanImageUrl($v, '', 'books'); return $url === '' ? null : $url; }
 ?>
-<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>จัดการคำขอแลกเปลี่ยน - วนวรรณ</title><link rel="stylesheet" href="../assets/css/styles.css?v=<?= filemtime(__DIR__.'/../assets/css/styles.css') ?>">
+<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>จัดการคำขอแลกเปลี่ยน - วนวรรณ</title><?php require __DIR__ . '/../components/head_styles.php'; ?>
 <style>
 * {box-sizing:border-box}
 body {background: #fdfdfd;}

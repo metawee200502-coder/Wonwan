@@ -187,7 +187,7 @@ $reasonMap = [
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>สินค้าคืนที่รอยืนยัน — วนวรรณ</title>
     <meta name="description" content="ยืนยันการรับสินค้าคืนจากลูกค้า">
-    <link rel="stylesheet" href="../assets/css/styles.css?v=<?= filemtime(__DIR__.'/../assets/css/styles.css') ?>">
+    <?php require __DIR__ . '/../components/head_styles.php'; ?>
     <style>
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
         body { font-family: var(--font-family); background: #fdf8f9; color: #1a1a2e; display: flex; min-height: 100vh; }

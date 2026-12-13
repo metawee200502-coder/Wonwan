@@ -91,7 +91,7 @@ $adminList = $adminListStmt->fetchAll(PDO::FETCH_ASSOC);
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>ประวัติการทำรายการ - วนวรรณ</title>
-    <link rel="stylesheet" href="../assets/css/styles.css?v=<?= filemtime(__DIR__.'/../assets/css/styles.css') ?>">
+    <?php require __DIR__ . '/../components/head_styles.php'; ?>
     <style>
         body { background: #fdfbfb; margin: 0; display: flex; min-height: 100vh; font-family: 'Prompt', sans-serif;}
         .admin-main-wrap { flex: 1; min-width: 0; padding: 40px 50px; margin-left: 260px; }

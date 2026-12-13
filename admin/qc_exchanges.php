@@ -256,7 +256,7 @@ function chatImage($v) {
 <head>
     <meta charset="UTF-8">
     <title>QC แลกเปลี่ยนหนังสือ - วนวรรณ</title>
-    <link rel="stylesheet" href="/assets/css/styles.css">
+    <?php require __DIR__ . '/../components/head_styles.php'; ?>
     <!-- FontAwesome for Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
         <style>

@@ -78,7 +78,7 @@ $breadcrumbs = [
 <head>
     <meta charset="UTF-8">
     <title>เปิดข้อพิพาท / ขอคืนเงิน - วนวรรณ</title>
-    <link rel="stylesheet" href="/assets/css/styles.css">
+    <?php require __DIR__ . '/../components/head_styles.php'; ?>
     <style>
         .dispute-container { max-width: 600px; margin: 40px auto; padding: 0 20px; font-family: var(--font-family); min-height: 60vh; }
         .dispute-header { font-size: 24px; color: var(--secondary-color); font-weight: 600; margin-bottom: 24px; display: flex; align-items: center; gap: 10px; }

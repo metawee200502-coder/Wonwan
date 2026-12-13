@@ -73,7 +73,7 @@ if (empty($_SESSION['admin_return_addr_csrf'])) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ตั้งค่าที่อยู่รับคืนสินค้า — วนวรรณ</title>
     <meta name="description" content="ตั้งค่าที่อยู่สำหรับรับสินค้าคืนจากลูกค้า">
-    <link rel="stylesheet" href="../assets/css/styles.css?v=<?= filemtime(__DIR__.'/../assets/css/styles.css') ?>">
+    <?php require __DIR__ . '/../components/head_styles.php'; ?>
     <style>
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
         body { font-family: var(--font-family); background: #fdf8f9; color: #1a1a2e; display: flex; min-height: 100vh; }

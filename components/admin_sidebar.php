@@ -20,17 +20,8 @@ if (!empty($_SESSION['user_id']) && isset($pdo)) {
     } catch (Throwable $e) {}
 }
 ?>
-<link rel="stylesheet" href="/assets/css/admin-sidebar.css?v=<?= filemtime(__DIR__ . '/../assets/css/admin-sidebar.css') ?>">
-<style>
-/* CSS overrides for main content wrapper when sidebar is used */
-.admin-main-wrap {
-    margin-left: 260px;
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    min-height: 100vh;
-}
-</style>
+<link rel="stylesheet" href="/assets/css/layouts/admin-sidebar.css?v=<?= filemtime(__DIR__ . '/../assets/css/layouts/admin-sidebar.css') ?>">
+<link rel="stylesheet" href="/assets/css/layouts/admin-sidebar-menu.css?v=<?= filemtime(__DIR__ . '/../assets/css/layouts/admin-sidebar-menu.css') ?>">
 <aside class="sidebar">
     <div class="sidebar-logo">
         <img src="/assets/image/minilogo.png" alt="Logo">

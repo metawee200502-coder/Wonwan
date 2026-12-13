@@ -60,7 +60,7 @@ $adminList = $pdo->query("
 <head>
     <meta charset="UTF-8">
     <title>ประวัติการทำรายการ (Action Logs) - Wonwan Admin</title>
-    <link rel="stylesheet" href="../assets/css/styles.css">
+    <?php require __DIR__ . '/../components/head_styles.php'; ?>
     
     <style>
         body { background: #fdfbfb; margin: 0; display: flex; min-height: 100vh; overflow-y: scroll; font-family: 'Prompt', sans-serif;}

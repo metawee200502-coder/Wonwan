@@ -199,7 +199,7 @@ $active_menu = 'revenue';
 <head>
     <meta charset="UTF-8">
     <title>รายได้ของระบบ - วนวรรณ (Admin)</title>
-    <link rel="stylesheet" href="/assets/css/styles.css">
+    <?php require __DIR__ . '/../components/head_styles.php'; ?>
     <!-- SweetAlert2 -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>

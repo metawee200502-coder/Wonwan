@@ -39,22 +39,8 @@ if (!empty($_SESSION['user_id']) && isset($pdo)) {
     } catch (Throwable $e) {}
 }
 ?>
-<link rel="stylesheet" href="../assets/css/admin-sidebar.css">
-<style>
-/* Seller Admin Pastel Pink Theme Overrides */
-.sidebar { background: #fce1e6 !important; border-right: 1px solid #eabac2 !important; }
-.sidebar-logo { border-bottom: 1px solid #f2e1e3 !important; }
-.sidebar-logo-text { color: #6e404a !important; }
-.sidebar-logo-sub { color: #a1747e !important; }
-.sidebar .nav-item { color: #704850 !important; }
-.sidebar .nav-item:hover, .sidebar .nav-item.active { background: #C97B8B !important; color: #fff !important; font-weight: 600 !important; }
-.sidebar-profile { border-top: 1px solid #f2e1e3 !important; }
-.profile-avatar { color: #C97B8B !important; }
-.profile-seller, .profile-name { color: #6e404a !important; }
-.profile-role { color: #a1747e !important; }
-.sidebar-logout { border: 1px solid #C97B8B !important; color: #C97B8B !important; }
-.profile-admin-name { font-size: 11px !important; color: #a1747e !important; margin-top: 3px !important; font-weight: 500 !important; line-height: 1.2 !important; }
-</style>
+<link rel="stylesheet" href="/assets/css/layouts/admin-sidebar.css?v=<?= filemtime(__DIR__ . '/../assets/css/layouts/admin-sidebar.css') ?>">
+<link rel="stylesheet" href="/assets/css/layouts/seller-sidebar.css?v=<?= filemtime(__DIR__ . '/../assets/css/layouts/seller-sidebar.css') ?>">
 <aside class="sidebar">
     <div class="sidebar-logo">
         <img src="../assets/image/minilogo.png" alt="Logo">

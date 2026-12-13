@@ -11,7 +11,7 @@ unset($_SESSION['publisher_register']);
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>สมัครสำนักพิมพ์พันธมิตร - วนวรรณ</title>
 
-    <link rel="stylesheet" href="../assets/css/styles.css?v=<?= filemtime(__DIR__.'/../assets/css/styles.css') ?>">
+    <?php require __DIR__ . '/../components/head_styles.php'; ?>
 
     <style>
         /* =========================================
@@ -192,7 +192,7 @@ unset($_SESSION['publisher_register']);
             font-size: var(--text-xs);
         }
     </style>
-    <link rel="stylesheet" href="../assets/css/auth-layout.css">
+    <link rel="stylesheet" href="/assets/css/layouts/auth.css?v=<?= filemtime(__DIR__ . '/../assets/css/layouts/auth.css') ?>">
 </head>
 <body>
 

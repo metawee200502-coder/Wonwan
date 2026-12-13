@@ -165,7 +165,7 @@ $admins = $stmt->fetchAll(PDO::FETCH_ASSOC);
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>จัดการผู้ดูแลระบบ - วนวรรณ</title>
-    <link rel="stylesheet" href="../assets/css/styles.css?v=<?= filemtime(__DIR__.'/../assets/css/styles.css') ?>">
+    <?php require __DIR__ . '/../components/head_styles.php'; ?>
     <style>
         * { box-sizing:border-box; margin:0; padding:0; }
         body { font-family:var(--font-family); background:#fdfbfb; color:var(--text-dark); display:flex; min-height:100vh; }

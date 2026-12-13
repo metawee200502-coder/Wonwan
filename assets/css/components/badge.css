@@ -1,0 +1,25 @@
+/* ==========================================================
+   ป้ายสถานะ (ww-badge)
+   <span class="ww-badge ww-badge--success">ชำระแล้ว</span>
+   สี: --neutral (ค่าเริ่มต้น), --success, --warning, --danger, --info, --brand
+   ขั้นที่ 3 จะมีฟังก์ชัน PHP สร้างป้ายจากสถานะออเดอร์ให้ที่เดียว
+   ========================================================== */
+.ww-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: var(--radius-full);
+    background: var(--gray-100);
+    color: var(--gray-700);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+    line-height: 1.5;
+    white-space: nowrap;
+}
+.ww-badge--dot::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.ww-badge--success { background: var(--color-success-bg); color: var(--color-success); }
+.ww-badge--warning { background: var(--color-warning-bg); color: var(--color-warning); }
+.ww-badge--danger  { background: var(--color-danger-bg);  color: var(--color-danger); }
+.ww-badge--info    { background: var(--color-info-bg);    color: var(--color-info); }
+.ww-badge--brand   { background: var(--accent-pink-light); color: var(--primary-hover); }

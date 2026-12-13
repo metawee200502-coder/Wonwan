@@ -71,7 +71,7 @@ function smSlip(?string $v):?string{if(!$v)return null;$v=ltrim(str_replace('\\'
 function smStatus(array $o):array{if($o['shipping_status']==='returned')return['คืนสินค้า/คืนเงิน','cancel'];if($o['payment_status']==='cancelled'||$o['shipping_status']==='cancelled')return['ยกเลิกแล้ว','cancel'];if($o['shipping_status']==='delivered')return['สำเร็จแล้ว','done'];if($o['shipping_status']==='shipped')return['กำลังจัดส่ง','ship'];if($o['payment_status']==='paid')return['รอจัดส่ง','paid'];return['รอชำระ','wait'];}
 $profile_active='market';
 ?>
-<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ตลาดซื้อขายหนังสือ - วนวรรณ</title><link rel="stylesheet" href="../assets/css/styles.css?v=<?= filemtime(__DIR__.'/../assets/css/styles.css') ?>">
+<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ตลาดซื้อขายหนังสือ - วนวรรณ</title><?php require __DIR__ . '/../components/head_styles.php'; ?>
 <style>
 * {box-sizing:border-box}
 body {background: #fdfdfd;}

@@ -58,7 +58,7 @@ $active_menu = 'disputes';
 <meta name="description" content="พิจารณาคำขอคืนสินค้าและข้อพิพาท">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/css/styles.css">
+<?php require __DIR__ . '/../components/head_styles.php'; ?>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Noto Sans Thai',var(--font-family,system-ui),sans-serif;background:#f4f6fb;color:#1a1a2e}

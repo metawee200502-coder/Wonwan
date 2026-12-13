@@ -17,8 +17,8 @@ $adminId = $_SESSION['user_id'];
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ศูนย์บริการแชทสด (Live Support) - วนวรรณ Admin</title>
-    <link rel="stylesheet" href="/assets/css/styles.css?v=<?= filemtime(__DIR__ . '/../assets/css/styles.css') ?>">
-    <link rel="stylesheet" href="/assets/css/admin-sidebar.css?v=<?= filemtime(__DIR__ . '/../assets/css/admin-sidebar.css') ?>">
+    <?php require __DIR__ . '/../components/head_styles.php'; ?>
+    <link rel="stylesheet" href="/assets/css/layouts/admin-sidebar.css?v=<?= filemtime(__DIR__ . '/../assets/css/layouts/admin-sidebar.css') ?>">
     <style>
         body {
             background-color: #f4f6f8;

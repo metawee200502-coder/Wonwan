@@ -174,7 +174,7 @@ $shops = $stmt->fetchAll(PDO::FETCH_ASSOC);
 <head>
     <meta charset="UTF-8">
     <title>จัดการผู้ใช้งาน - ระบบหลังบ้าน</title>
-    <link rel="stylesheet" href="/assets/css/styles.css">
+    <?php require __DIR__ . '/../components/head_styles.php'; ?>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <style>
         .admin-wrap { max-width: 1300px; margin: 40px auto; padding: 0 20px; font-family: 'Prompt', sans-serif; }

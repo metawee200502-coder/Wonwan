@@ -169,7 +169,7 @@ $active_menu = 'escrow';
 <head>
     <meta charset="UTF-8">
     <title>จัดการคำสั่งซื้อ - วนวรรณ (Admin)</title>
-    <link rel="stylesheet" href="/assets/css/styles.css">
+    <?php require __DIR__ . '/../components/head_styles.php'; ?>
     <style>
         body { background: #fff; margin: 0; display: flex; min-height: 100vh; }
         .admin-main-wrap { flex: 1; min-width: 0; padding: 40px 50px; }

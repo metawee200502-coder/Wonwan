@@ -80,7 +80,7 @@ $active_menu = 'approvals';
 <head>
     <meta charset="UTF-8">
     <title>อนุมัติร้านค้า - ระบบหลังบ้าน</title>
-    <link rel="stylesheet" href="/assets/css/styles.css">
+    <?php require __DIR__ . '/../components/head_styles.php'; ?>
         <style>
         body { background: #f8fafc; margin: 0; display: flex; min-height: 100vh; font-family: 'Prompt', sans-serif; }
         .admin-main-wrap { flex: 1; min-width: 0; padding: 30px 40px; }

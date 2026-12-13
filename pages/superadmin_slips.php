@@ -59,7 +59,7 @@ $orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ตรวจสอบสลิปโอนเงิน (Super Admin)</title>
-    <link rel="stylesheet" href="../assets/css/styles.css">
+    <?php require __DIR__ . '/../components/head_styles.php'; ?>
     <style>
         body { font-family: var(--font-family); background: #f5f7f9; }
         .container { max-width: 1000px; margin: 40px auto; padding: 30px; background: #fff; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); }

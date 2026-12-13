@@ -117,7 +117,7 @@ function renderZoneBooks(array $rows): void {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>เลือกซื้อเล่มใหม่ - วนวรรณ</title>
-    <link rel="stylesheet" href="../assets/css/styles.css?v=<?= filemtime(__DIR__.'/../assets/css/styles.css') ?>">
+    <?php require __DIR__ . '/../components/head_styles.php'; ?>
     <style>
     * { box-sizing: border-box; }
     .zone-wrap { max-width: 1200px; margin: 0 auto; padding: 0 40px; }

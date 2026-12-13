@@ -236,7 +236,7 @@ $active_menu = 'dashboard';
 <head>
     <meta charset="UTF-8">
     <title>ระบบหลังบ้าน (Admin) - วนวรรณ</title>
-    <link rel="stylesheet" href="/assets/css/styles.css">
+    <?php require __DIR__ . '/../components/head_styles.php'; ?>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         body {

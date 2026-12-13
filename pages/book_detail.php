@@ -170,7 +170,7 @@ if (($_GET['source'] ?? '') === 'mood_match') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= htmlspecialchars($title) ?> - วนวรรณ</title>
-    <link rel="stylesheet" href="../assets/css/styles.css?v=<?= filemtime(__DIR__.'/../assets/css/styles.css') ?>">
+    <?php require __DIR__ . '/../components/head_styles.php'; ?>
     <style>
     * { box-sizing: border-box; }
     .detail-wrap { max-width: 1180px; margin: 0 auto; padding: 36px 40px 70px; }
