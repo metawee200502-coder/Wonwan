@@ -13,7 +13,7 @@ $current_url = $_SERVER['REQUEST_URI'];
 $current_path = parse_url($current_url, PHP_URL_PATH);
 
 // หน้าที่จะให้รีเซ็ตประวัติกลับไปเป็น "หน้าหลัก" อันเดียว
-$is_home = (strpos($current_path, 'home.php') !== false || $current_path == '/' || $current_path == '/index.php');
+$is_home = strpos($current_path, 'home.php') !== false || $current_path == '/' || $current_path == '/index.php';
 
 // แผนที่สำหรับหาชื่อหน้า กรณีที่หน้านั้นไม่ได้ประกาศตัวแปร $breadcrumbs เอาไว้
 $url_map = [
@@ -34,9 +34,7 @@ $url_map = [
 ];
 
 if ($is_home) {
-    $_SESSION['breadcrumb_history'] = [
-        ['label' => 'หน้าหลัก', 'url' => '/pages/home.php']
-    ];
+    $_SESSION['breadcrumb_history'] = [['label' => 'หน้าหลัก', 'url' => '/pages/home.php']];
 } else {
     // หาว่า URL ปัจจุบันอยู่ในประวัติไหม (ใช้แค่ path เพื่อเทียบ กรณีมี query string เปลี่ยนแปลง)
     $found_idx = -1;
@@ -49,7 +47,7 @@ if ($is_home) {
     }
 
     $current_label = 'หน้าปัจจุบัน';
-    
+
     // พยายามดึงชื่อหน้าจากตัวแปร $breadcrumbs ที่หน้านั้นๆ อาจจะประกาศไว้
     if (isset($breadcrumbs) && is_array($breadcrumbs) && !empty($breadcrumbs)) {
         $last_static = end($breadcrumbs);
@@ -75,7 +73,7 @@ if ($is_home) {
         $_SESSION['breadcrumb_history'][$found_idx]['label'] = $current_label;
     } else {
         // หน้าใหม่ เอาไปต่อท้ายประวัติ
-        
+
         // ถ้าประวัติว่างเปล่า (เกิดจากการเข้า URL ตรงๆ) ให้ใส่หน้าหลักเข้าไปก่อน
         if (empty($_SESSION['breadcrumb_history'])) {
             $_SESSION['breadcrumb_history'][] = ['label' => 'หน้าหลัก', 'url' => '/pages/home.php'];
@@ -91,7 +89,7 @@ if ($is_home) {
             // เก็บหน้าแรกไว้ (หน้าหลัก)
             $first = array_shift($_SESSION['breadcrumb_history']);
             // ลบหน้ากลางๆ ที่เก่าที่สุดทิ้ง
-            while(count($_SESSION['breadcrumb_history']) > 5) {
+            while (count($_SESSION['breadcrumb_history']) > 5) {
                 array_shift($_SESSION['breadcrumb_history']);
             }
             // เอาหน้าแรกกลับมาใส่

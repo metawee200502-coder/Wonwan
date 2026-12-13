@@ -16,29 +16,45 @@ $staff_role = 'sub_admin';
 if (($seller_name === '' || $seller_profile_id === 0) && !empty($_SESSION['user_id']) && isset($pdo)) {
     try {
         if ($role === 'publisher_admin') {
-            $sellerStmt = $pdo->prepare('SELECT p.company_name,p.profile_image,p.publisher_id,ps.staff_role FROM publisher_staff ps JOIN publishers p ON p.publisher_id=ps.publisher_id WHERE ps.user_id=? LIMIT 1');
+            $sellerStmt = $pdo->prepare(
+                'SELECT p.company_name,p.profile_image,p.publisher_id,ps.staff_role FROM publisher_staff ps JOIN publishers p ON p.publisher_id=ps.publisher_id WHERE ps.user_id=? LIMIT 1'
+            );
         } else {
-            $sellerStmt = $pdo->prepare('SELECT s.shop_name,s.profile_image,s.shop_id,ss.staff_role FROM shop_staff ss JOIN shops s ON s.shop_id=ss.shop_id WHERE ss.user_id=? LIMIT 1');
+            $sellerStmt = $pdo->prepare(
+                'SELECT s.shop_name,s.profile_image,s.shop_id,ss.staff_role FROM shop_staff ss JOIN shops s ON s.shop_id=ss.shop_id WHERE ss.user_id=? LIMIT 1'
+            );
         }
         $sellerStmt->execute([$_SESSION['user_id']]);
         $sellerRow = $sellerStmt->fetch(PDO::FETCH_NUM);
-        $seller_name = (string)($sellerRow[0] ?? '');
-        $seller_profile_image = (string)($sellerRow[1] ?? '');
-        $seller_profile_id = (int)($sellerRow[2] ?? 0);
-        $staff_role = (string)($sellerRow[3] ?? 'sub_admin');
-    } catch (Throwable $e) {}
+        $seller_name = (string) ($sellerRow[0] ?? '');
+        $seller_profile_image = (string) ($sellerRow[1] ?? '');
+        $seller_profile_id = (int) ($sellerRow[2] ?? 0);
+        $staff_role = (string) ($sellerRow[3] ?? 'sub_admin');
+    } catch (Throwable $e) {
+    }
 }
 $admin_order_badge = 0;
 $admin_chat_badge = 0;
 if (!empty($_SESSION['user_id']) && isset($pdo)) {
     try {
-        $badgeStmt = $pdo->prepare("SELECT COUNT(DISTINCT o.order_id) FROM orders o JOIN order_items oi ON oi.order_id=o.order_id JOIN books b ON b.book_id=oi.book_id WHERE o.payment_status='paid' AND o.shipping_status IN ('pending','packing') AND ((b.seller_type='publisher' AND b.seller_id IN (SELECT publisher_id FROM publisher_staff WHERE user_id=?)) OR (b.seller_type='shop' AND b.seller_id IN (SELECT shop_id FROM shop_staff WHERE user_id=?)))");
+        $badgeStmt = $pdo->prepare(
+            "SELECT COUNT(DISTINCT o.order_id) FROM orders o JOIN order_items oi ON oi.order_id=o.order_id JOIN books b ON b.book_id=oi.book_id WHERE o.payment_status='paid' AND o.shipping_status IN ('pending','packing') AND ((b.seller_type='publisher' AND b.seller_id IN (SELECT publisher_id FROM publisher_staff WHERE user_id=?)) OR (b.seller_type='shop' AND b.seller_id IN (SELECT shop_id FROM shop_staff WHERE user_id=?)))"
+        );
         $badgeStmt->execute([$_SESSION['user_id'], $_SESSION['user_id']]);
-        $admin_order_badge = (int)$badgeStmt->fetchColumn();
-        if($seller_profile_id){$sellerType=$role==='publisher_admin'?'publisher':'shop';$chatBadgeStmt=$pdo->prepare("SELECT COUNT(m.message_id) FROM chat_conversations c JOIN chat_messages m ON m.conversation_id=c.conversation_id AND m.is_read=0 AND m.sender_user_id=c.customer_user_id WHERE c.seller_type=? AND c.seller_id=?");$chatBadgeStmt->execute([$sellerType,$seller_profile_id]);$admin_chat_badge=(int)$chatBadgeStmt->fetchColumn();}
-    } catch (Throwable $e) {}
+        $admin_order_badge = (int) $badgeStmt->fetchColumn();
+        if ($seller_profile_id) {
+            $sellerType = $role === 'publisher_admin' ? 'publisher' : 'shop';
+            $chatBadgeStmt = $pdo->prepare(
+                'SELECT COUNT(m.message_id) FROM chat_conversations c JOIN chat_messages m ON m.conversation_id=c.conversation_id AND m.is_read=0 AND m.sender_user_id=c.customer_user_id WHERE c.seller_type=? AND c.seller_id=?'
+            );
+            $chatBadgeStmt->execute([$sellerType, $seller_profile_id]);
+            $admin_chat_badge = (int) $chatBadgeStmt->fetchColumn();
+        }
+    } catch (Throwable $e) {
+    }
 }
 ?>
+
 <link rel="stylesheet" href="/assets/css/layouts/admin-sidebar.css?v=<?= filemtime(__DIR__ . '/../assets/css/layouts/admin-sidebar.css') ?>">
 <link rel="stylesheet" href="/assets/css/layouts/seller-sidebar.css?v=<?= filemtime(__DIR__ . '/../assets/css/layouts/seller-sidebar.css') ?>">
 <aside class="sidebar">
@@ -62,11 +78,13 @@ if (!empty($_SESSION['user_id']) && isset($pdo)) {
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
             แชทและการสนับสนุน
             <?php if($admin_chat_badge):?><span class="admin-order-badge admin-chat-unread-badge"><?=$admin_chat_badge>99?'99+':$admin_chat_badge?></span><?php endif;?>
+
         </a>
         <a href="admin_orders.php" class="nav-item <?= $active_menu === 'orders' ? 'active' : '' ?>">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
             ติดตามคำสั่งซื้อ
             <?php if ($admin_order_badge > 0): ?><span class="admin-order-badge"><?= $admin_order_badge ?></span><?php endif; ?>
+
         </a>
         <a href="seller_wallet.php" class="nav-item <?= $active_menu === 'wallet' ? 'active' : '' ?>">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
@@ -78,16 +96,21 @@ if (!empty($_SESSION['user_id']) && isset($pdo)) {
         if ($seller_profile_id && isset($pdo)) {
             try {
                 $sellerTypeForReturn = $role === 'publisher_admin' ? 'publisher' : 'shop';
-                $retBadge = $pdo->prepare("SELECT COUNT(*) FROM return_requests WHERE seller_type = ? AND seller_id = ? AND status = 'pending'");
+                $retBadge = $pdo->prepare(
+                    "SELECT COUNT(*) FROM return_requests WHERE seller_type = ? AND seller_id = ? AND status = 'pending'"
+                );
                 $retBadge->execute([$sellerTypeForReturn, $seller_profile_id]);
-                $admin_return_badge = (int)$retBadge->fetchColumn();
-            } catch (Throwable $e) {}
+                $admin_return_badge = (int) $retBadge->fetchColumn();
+            } catch (Throwable $e) {
+            }
         }
         ?>
+
         <a href="admin_returns.php" class="nav-item <?= $active_menu === 'returns' ? 'active' : '' ?>">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.5"/></svg>
             คำขอคืนสินค้า
             <?php if ($admin_return_badge > 0): ?><span class="admin-order-badge" style="background:#d97706"><?= $admin_return_badge ?></span><?php endif; ?>
+
         </a>
         <a href="admin_promotions.php" class="nav-item <?= $active_menu === 'promotions' ? 'active' : '' ?>">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12v8H4v-8"/><path d="M2 7h20v5H2z"/><path d="M12 7v13"/><path d="M12 7H7.5a2.5 2.5 0 1 1 2.2-3.7L12 7zm0 0h4.5a2.5 2.5 0 1 0-2.2-3.7L12 7z"/></svg>
@@ -106,14 +129,18 @@ if (!empty($_SESSION['user_id']) && isset($pdo)) {
                 try {
                     $unreadStmt = $pdo->prepare('SELECT COUNT(*) FROM notifications WHERE user_id=? AND is_read=0');
                     $unreadStmt->execute([$_SESSION['user_id']]);
-                    $adminUnread = (int)$unreadStmt->fetchColumn();
-                } catch (Throwable $e) {}
+                    $adminUnread = (int) $unreadStmt->fetchColumn();
+                } catch (Throwable $e) {
+                }
             }
             ?>
+
             <?php if($adminUnread): ?><span class="admin-order-badge"><?=$adminUnread?></span><?php endif; ?>
+
         </a>
         <?php if ($staff_role === 'owner'): ?>
-        <a href="manage_seller_admins.php" class="nav-item <?= $active_menu === 'manage_seller_admins' ? 'active' : '' ?>">
+
+            <a href="manage_seller_admins.php" class="nav-item <?= $active_menu === 'manage_seller_admins' ? 'active' : '' ?>">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
             จัดการผู้ดูแลระบบ
         </a>
@@ -122,14 +149,19 @@ if (!empty($_SESSION['user_id']) && isset($pdo)) {
             ประวัติการทำรายการ
         </a>
         <?php endif; ?>
+
     </nav>
     <a class="sidebar-profile sidebar-profile-link" href="/pages/admin_profile.php" title="<?= $role==='publisher_admin'?'แก้ไขโปรไฟล์สำนักพิมพ์':'แก้ไขโปรไฟล์ร้านหนังสือ' ?>">
         <div class="profile-avatar">
             <?php if ($seller_profile_image !== ''): ?>
+
                 <img src="<?= htmlspecialchars(preg_match('#^https?://#i',$seller_profile_image)?$seller_profile_image:'/pages/'.ltrim(str_replace('\\','/',$seller_profile_image),'/')) ?>" alt="">
             <?php else: ?>
+
                 <?= htmlspecialchars(mb_substr($_SESSION['display_name'] ?? 'U', 0, 1)) ?>
+
             <?php endif; ?>
+
         </div>
         <div>
             <div class="profile-role"><?= $role === 'publisher_admin' ? 'สำนักพิมพ์' : 'ร้านหนังสือ' ?></div>
@@ -149,20 +181,24 @@ if (!empty($_SESSION['user_id']) && isset($pdo)) {
     </form>
 </aside>
 <script>
-document.addEventListener("DOMContentLoaded", function() {
-    var nav = document.querySelector('.sidebar-nav');
-    if (nav) {
-        var pos = sessionStorage.getItem('sellerSidebarScroll');
-        if (pos) nav.scrollTop = parseInt(pos, 10);
-        nav.addEventListener('scroll', function() {
-            sessionStorage.setItem('sellerSidebarScroll', nav.scrollTop);
-        });
-    }
-});
+    document.addEventListener('DOMContentLoaded', function () {
+        var nav = document.querySelector('.sidebar-nav');
+        if (nav) {
+            var pos = sessionStorage.getItem('sellerSidebarScroll');
+            if (pos) nav.scrollTop = parseInt(pos, 10);
+            nav.addEventListener('scroll', function () {
+                sessionStorage.setItem('sellerSidebarScroll', nav.scrollTop);
+            });
+        }
+    });
 </script>
 <script src="/assets/js/notification-live.js?v=<?=filemtime(__DIR__.'/../assets/js/notification-live.js')?>" defer></script>
 <?php if($active_menu==='promotions'):?>
-<script>window.wanawanPromotionOptions=<?=json_encode(['categories'=>$categories??[],'books'=>$sellerBooks??[],'promotions'=>$promotions??[]],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES)?>;</script>
-<script src="/assets/js/admin-promotions.js?v=<?=filemtime(__DIR__.'/../assets/js/admin-promotions.js')?>" defer></script>
+
+    <script>
+        window.wanawanPromotionOptions = <?=json_encode(['categories'=>$categories??[],'books'=>$sellerBooks??[],'promotions'=>$promotions??[]],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES)?>;
+    </script>
+    <script src="/assets/js/admin-promotions.js?v=<?=filemtime(__DIR__.'/../assets/js/admin-promotions.js')?>" defer></script>
 <?php endif;?>
+
 <?php require_once __DIR__ . '/live_chat_widget.php'; ?>

@@ -7,10 +7,10 @@
  */
 
 if (!headers_sent()) {
-
     // Check if this is an API endpoint
-    $isApi = (isset($_SERVER['REQUEST_URI']) && strpos($_SERVER['REQUEST_URI'], '/api/') !== false)
-          || (isset($_SERVER['SCRIPT_NAME']) && strpos($_SERVER['SCRIPT_NAME'], '/api/') !== false);
+    $isApi =
+        (isset($_SERVER['REQUEST_URI']) && strpos($_SERVER['REQUEST_URI'], '/api/') !== false) ||
+        (isset($_SERVER['SCRIPT_NAME']) && strpos($_SERVER['SCRIPT_NAME'], '/api/') !== false);
 
     if ($isApi) {
         header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0, post-check=0, pre-check=0');
@@ -42,15 +42,18 @@ if (!headers_sent()) {
 // SameSite=Lax: ไม่ส่ง cookie ไปกับ POST ข้ามเว็บ (ลดความเสี่ยง CSRF)
 // Secure: ส่งเฉพาะผ่าน HTTPS เมื่อเว็บเปิดผ่าน HTTPS
 if (!function_exists('wanawanSessionCookieOptions')) {
-    function wanawanSessionCookieOptions(): array {
-        $https = (!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off')
-            || strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+    function wanawanSessionCookieOptions(): array
+    {
+        $https =
+            (!empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off') ||
+            strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
         return ['path' => '/', 'secure' => $https, 'httponly' => true, 'samesite' => 'Lax'];
     }
 
     // ส่ง session cookie ซ้ำพร้อม flag ที่ปลอดภัย ใช้กับหน้าที่เรียก session_start() ก่อนโหลด config
     // และหลัง session_regenerate_id()
-    function wanawanReissueSessionCookie(): void {
+    function wanawanReissueSessionCookie(): void
+    {
         if (session_status() === PHP_SESSION_ACTIVE && !headers_sent()) {
             setcookie(session_name(), session_id(), ['expires' => 0] + wanawanSessionCookieOptions());
         }

@@ -1,35 +1,216 @@
 <?php
-session_start();require_once __DIR__.'/../config/config.php';if(empty($_SESSION['user_id'])){header('Location:login.php');exit;}
-$userId=(int)$_SESSION['user_id'];$role=$_SESSION['role']??'';if(!in_array($role,['publisher_admin','shop_admin'],true)){header('Location:home.php');exit;}
-$type=$role==='publisher_admin'?'publisher':'shop';if($type==='publisher')$q=$pdo->prepare('SELECT p.publisher_id id,p.company_name name FROM publisher_staff ps JOIN publishers p ON p.publisher_id=ps.publisher_id WHERE ps.user_id=? LIMIT 1');else$q=$pdo->prepare('SELECT s.shop_id id,s.shop_name name FROM shop_staff ss JOIN shops s ON s.shop_id=ss.shop_id WHERE ss.user_id=? LIMIT 1');$q->execute([$userId]);$seller=$q->fetch(PDO::FETCH_ASSOC);if(!$seller){exit('ไม่พบร้าน');}$sellerId=(int)$seller['id'];$seller_name=$seller['name'];$active_menu='support';if(empty($_SESSION['admin_chat_csrf']))$_SESSION['admin_chat_csrf']=bin2hex(random_bytes(24));
-$conversationId=(int)($_GET['conversation']??$_POST['conversation_id']??0);
-if($_SERVER['REQUEST_METHOD']==='POST'&&isset($_POST['send_message'])){if(!hash_equals($_SESSION['admin_chat_csrf'],$_POST['csrf_token']??''))exit('คำขอไม่ถูกต้อง');$text=trim($_POST['message_text']??'');$q=$pdo->prepare('SELECT * FROM chat_conversations WHERE conversation_id=? AND seller_type=? AND seller_id=?');$q->execute([$conversationId,$type,$sellerId]);$conv=$q->fetch(PDO::FETCH_ASSOC);if($conv&&$text!==''){$pdo->beginTransaction();try{$pdo->prepare('INSERT INTO chat_messages(conversation_id,sender_user_id,message_text) VALUES(?,?,?)')->execute([$conversationId,$userId,$text]);$pdo->prepare('UPDATE chat_conversations SET last_message_at=NOW() WHERE conversation_id=?')->execute([$conversationId]);wanawanNotifyUser($pdo, (int)$conv['customer_user_id'], 'ข้อความใหม่จากร้านค้า', mb_strimwidth($text,0,120,'…'), 'chat', ['chat_conversation_id' => $conversationId]);$pdo->commit();}catch(Throwable $e){$pdo->rollBack();throw $e;}}header('Location:admin_chat.php?conversation='.$conversationId);exit;}
-$q=$pdo->prepare("SELECT c.*,u.display_name,u.profile_image,(SELECT message_text FROM chat_messages WHERE conversation_id=c.conversation_id ORDER BY message_id DESC LIMIT 1) last_text FROM chat_conversations c JOIN users u ON u.user_id=c.customer_user_id WHERE c.seller_type=? AND c.seller_id=? ORDER BY c.last_message_at DESC,c.updated_at DESC");$q->execute([$type,$sellerId]);$threads=$q->fetchAll(PDO::FETCH_ASSOC);
-$active=null;$messages=[];$book=null;if($conversationId){$q=$pdo->prepare('SELECT c.*,u.display_name FROM chat_conversations c JOIN users u ON u.user_id=c.customer_user_id WHERE c.conversation_id=? AND c.seller_type=? AND c.seller_id=?');$q->execute([$conversationId,$type,$sellerId]);$active=$q->fetch(PDO::FETCH_ASSOC);if($active){$q=$pdo->prepare('SELECT m.*,u.display_name FROM chat_messages m JOIN users u ON u.user_id=m.sender_user_id WHERE m.conversation_id=? ORDER BY m.message_id');$q->execute([$conversationId]);$messages=$q->fetchAll(PDO::FETCH_ASSOC);$pdo->prepare('UPDATE chat_messages SET is_read=1 WHERE conversation_id=? AND sender_user_id<>?')->execute([$conversationId,$userId]);if($active['referenced_book_id']){$q=$pdo->prepare('SELECT * FROM books WHERE book_id=?');$q->execute([$active['referenced_book_id']]);$book=$q->fetch(PDO::FETCH_ASSOC);}}}
-if($active){$peerProfile=$pdo->prepare('SELECT profile_image FROM users WHERE user_id=?');$peerProfile->execute([(int)$active['customer_user_id']]);$active['profile_image']=$peerProfile->fetchColumn()?:null;}
-$threadUnreadStmt=$pdo->prepare('SELECT COUNT(*) FROM chat_messages WHERE conversation_id=? AND is_read=0 AND sender_user_id=?');foreach($threads as &$thread){$threadUnreadStmt->execute([(int)$thread['conversation_id'],(int)$thread['customer_user_id']]);$thread['unread_count']=(int)$threadUnreadStmt->fetchColumn();}unset($thread);
-function acImg(?string $v): ?string { $url = wanawanImageUrl($v, '', 'books'); return $url === '' ? null : $url; }
-$adminChatError=trim((string)($_GET['error']??''));
-ob_start(function(string $html) use($messages,$adminChatError,$conversationId,$active,$threads):string{
-    $lastReadOwnMessageId=0;
-    foreach($messages as $message){if((int)$message['sender_user_id']===(int)$_SESSION['user_id']&&(int)$message['is_read']===1)$lastReadOwnMessageId=(int)$message['message_id'];}
-    $messageIndex=0;$previousDate='';
-    $html=preg_replace_callback('#<div class="bubble ([^"]*)">(.*?)</div>#s',function($match)use($messages,&$messageIndex,&$previousDate,$lastReadOwnMessageId){
-        $message=$messages[$messageIndex++]??null;if(!$message)return $match[0];
-        $timestamp=strtotime($message['created_at']);$dateKey=date('Y-m-d',$timestamp);$divider='';
-        if($dateKey!==$previousDate){$divider='<div class="chat-date-divider"><span>'.date('d/m/Y',$timestamp).'</span></div>';$previousDate=$dateKey;}
-        $receipt=(int)$message['message_id']===$lastReadOwnMessageId?'<span class="read-receipt">อ่านแล้ว</span>':'';
-        return $divider.'<div class="bubble '.$match[1].'" data-message-id="'.(int)$message['message_id'].'" data-date="'.$dateKey.'">'.$match[2].$receipt.'</div>';
-    },$html)??$html;
-    $html=str_replace('<form class="composer" method="post">','<form class="composer" id="adminChatComposer" method="post" enctype="multipart/form-data" action="/pages/handlers/admin_chat_send_message.php"><label class="admin-chat-attach" title="แนบรูปภาพหรือวิดีโอ">＋<input id="adminChatMedia" type="file" name="chat_media" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"></label>',$html);
-    $html=preg_replace('#(<input name="message_text"[^>]*?)\srequired(\s[^>]*>)#','$1$2',$html,1)??$html;
-    $media=array_map(fn($m)=>$m['image_path']?['url'=>'/pages/'.ltrim(str_replace('\\','/',$m['image_path']),'/'),'type'=>$m['media_type']?:'image']:null,$messages);
-    $extra='<style>.composer{position:relative;align-items:center}.admin-chat-attach{width:44px;height:44px;flex:0 0 44px;border:1px solid #d18aa7;border-radius:50%;display:grid;place-items:center;color:#b85c80;font-size:25px;cursor:pointer;background:#fff}.admin-chat-attach:hover{background:#fae8ef}.admin-chat-attach input{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none}.admin-media-preview{position:absolute;left:14px;bottom:72px;padding:7px;border:1px solid #e4d3da;border-radius:11px;background:#fff;box-shadow:0 5px 18px #633b4b22;z-index:6}.admin-media-preview img,.admin-media-preview video{display:block;width:130px;height:90px;object-fit:cover;border-radius:7px}.admin-media-preview button{position:absolute;right:-8px;top:-8px;width:24px;height:24px;border:0;border-radius:50%;background:#b94f62;color:#fff;cursor:pointer}.bubble .chat-media{display:block;width:min(320px,100%);max-height:360px;object-fit:cover;border-radius:10px;margin:4px 0 7px}.admin-chat-error{margin:8px 14px;padding:9px 12px;border-radius:8px;background:#fde5e3;color:#a63838;font-size:13px}</style><script>document.addEventListener("DOMContentLoaded",()=>{const media='.json_encode($media,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES).';document.querySelectorAll(".messages .bubble").forEach((bubble,index)=>{const item=media[index];if(!item)return;const element=document.createElement(item.type==="video"?"video":"img");element.className="chat-media";element.src=item.url;if(item.type==="video"){element.controls=true;element.preload="metadata";}bubble.insertBefore(element,bubble.querySelector("time"));});const input=document.getElementById("adminChatMedia"),form=document.getElementById("adminChatComposer");input?.addEventListener("change",()=>{form.querySelector(".admin-media-preview")?.remove();const file=input.files[0];if(!file)return;const box=document.createElement("div");box.className="admin-media-preview";const preview=document.createElement(file.type.startsWith("video/")?"video":"img");preview.src=URL.createObjectURL(file);if(preview.tagName==="VIDEO"){preview.muted=true;preview.controls=true;}const remove=document.createElement("button");remove.type="button";remove.textContent="×";remove.onclick=()=>{input.value="";box.remove();};box.append(preview,remove);form.append(box);});});</script>';
-    if($adminChatError!=='')$html=str_replace('<div class="messages">','<div class="admin-chat-error">'.htmlspecialchars($adminChatError).'</div><div class="messages">',$html);
-    $lastMessageId=$messages?(int)end($messages)['message_id']:0;
-    $live='<script>window.wanawanAdminChat='.json_encode(['conversationId'=>$conversationId,'lastMessageId'=>$lastMessageId,'peerImage'=>acImg($active['profile_image']??null),'peerName'=>$active['display_name']??'ลูกค้า','threadProfiles'=>array_map(fn($thread)=>['id'=>(int)$thread['conversation_id'],'image'=>acImg($thread['profile_image']??null),'name'=>$thread['display_name']??'ลูกค้า','unread'=>(int)($thread['unread_count']??0)],$threads)],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES).';</script><script src="/assets/js/admin-chat-live.js?v='.filemtime(__DIR__.'/../assets/js/admin-chat-live.js').'" defer></script>';
-    $html=str_replace('</body>',$live.'</body>',$html);
-    return str_replace('</body>',$extra.'</body>',$html);
+session_start();
+require_once __DIR__ . '/../config/config.php';
+if (empty($_SESSION['user_id'])) {
+    header('Location:login.php');
+    exit();
+}
+$userId = (int) $_SESSION['user_id'];
+$role = $_SESSION['role'] ?? '';
+if (!in_array($role, ['publisher_admin', 'shop_admin'], true)) {
+    header('Location:home.php');
+    exit();
+}
+$type = $role === 'publisher_admin' ? 'publisher' : 'shop';
+if ($type === 'publisher') {
+    $q = $pdo->prepare(
+        'SELECT p.publisher_id id,p.company_name name FROM publisher_staff ps JOIN publishers p ON p.publisher_id=ps.publisher_id WHERE ps.user_id=? LIMIT 1'
+    );
+} else {
+    $q = $pdo->prepare(
+        'SELECT s.shop_id id,s.shop_name name FROM shop_staff ss JOIN shops s ON s.shop_id=ss.shop_id WHERE ss.user_id=? LIMIT 1'
+    );
+}
+$q->execute([$userId]);
+$seller = $q->fetch(PDO::FETCH_ASSOC);
+if (!$seller) {
+    exit('ไม่พบร้าน');
+}
+$sellerId = (int) $seller['id'];
+$seller_name = $seller['name'];
+$active_menu = 'support';
+if (empty($_SESSION['admin_chat_csrf'])) {
+    $_SESSION['admin_chat_csrf'] = bin2hex(random_bytes(24));
+}
+$conversationId = (int) ($_GET['conversation'] ?? ($_POST['conversation_id'] ?? 0));
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['send_message'])) {
+    if (!hash_equals($_SESSION['admin_chat_csrf'], $_POST['csrf_token'] ?? '')) {
+        exit('คำขอไม่ถูกต้อง');
+    }
+    $text = trim($_POST['message_text'] ?? '');
+    $q = $pdo->prepare('SELECT * FROM chat_conversations WHERE conversation_id=? AND seller_type=? AND seller_id=?');
+    $q->execute([$conversationId, $type, $sellerId]);
+    $conv = $q->fetch(PDO::FETCH_ASSOC);
+    if ($conv && $text !== '') {
+        $pdo->beginTransaction();
+        try {
+            $pdo->prepare(
+                'INSERT INTO chat_messages(conversation_id,sender_user_id,message_text) VALUES(?,?,?)'
+            )->execute([$conversationId, $userId, $text]);
+            $pdo->prepare('UPDATE chat_conversations SET last_message_at=NOW() WHERE conversation_id=?')->execute([
+                $conversationId
+            ]);
+            wanawanNotifyUser(
+                $pdo,
+                (int) $conv['customer_user_id'],
+                'ข้อความใหม่จากร้านค้า',
+                mb_strimwidth($text, 0, 120, '…'),
+                'chat',
+                ['chat_conversation_id' => $conversationId]
+            );
+            $pdo->commit();
+        } catch (Throwable $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
+    }
+    header('Location:admin_chat.php?conversation=' . $conversationId);
+    exit();
+}
+$q = $pdo->prepare(
+    'SELECT c.*,u.display_name,u.profile_image,(SELECT message_text FROM chat_messages WHERE conversation_id=c.conversation_id ORDER BY message_id DESC LIMIT 1) last_text FROM chat_conversations c JOIN users u ON u.user_id=c.customer_user_id WHERE c.seller_type=? AND c.seller_id=? ORDER BY c.last_message_at DESC,c.updated_at DESC'
+);
+$q->execute([$type, $sellerId]);
+$threads = $q->fetchAll(PDO::FETCH_ASSOC);
+$active = null;
+$messages = [];
+$book = null;
+if ($conversationId) {
+    $q = $pdo->prepare(
+        'SELECT c.*,u.display_name FROM chat_conversations c JOIN users u ON u.user_id=c.customer_user_id WHERE c.conversation_id=? AND c.seller_type=? AND c.seller_id=?'
+    );
+    $q->execute([$conversationId, $type, $sellerId]);
+    $active = $q->fetch(PDO::FETCH_ASSOC);
+    if ($active) {
+        $q = $pdo->prepare(
+            'SELECT m.*,u.display_name FROM chat_messages m JOIN users u ON u.user_id=m.sender_user_id WHERE m.conversation_id=? ORDER BY m.message_id'
+        );
+        $q->execute([$conversationId]);
+        $messages = $q->fetchAll(PDO::FETCH_ASSOC);
+        $pdo->prepare('UPDATE chat_messages SET is_read=1 WHERE conversation_id=? AND sender_user_id<>?')->execute([
+            $conversationId,
+            $userId
+        ]);
+        if ($active['referenced_book_id']) {
+            $q = $pdo->prepare('SELECT * FROM books WHERE book_id=?');
+            $q->execute([$active['referenced_book_id']]);
+            $book = $q->fetch(PDO::FETCH_ASSOC);
+        }
+    }
+}
+if ($active) {
+    $peerProfile = $pdo->prepare('SELECT profile_image FROM users WHERE user_id=?');
+    $peerProfile->execute([(int) $active['customer_user_id']]);
+    $active['profile_image'] = $peerProfile->fetchColumn() ?: null;
+}
+$threadUnreadStmt = $pdo->prepare(
+    'SELECT COUNT(*) FROM chat_messages WHERE conversation_id=? AND is_read=0 AND sender_user_id=?'
+);
+foreach ($threads as &$thread) {
+    $threadUnreadStmt->execute([(int) $thread['conversation_id'], (int) $thread['customer_user_id']]);
+    $thread['unread_count'] = (int) $threadUnreadStmt->fetchColumn();
+}
+unset($thread);
+function acImg(?string $v): ?string
+{
+    $url = wanawanImageUrl($v, '', 'books');
+    return $url === '' ? null : $url;
+}
+$adminChatError = trim((string) ($_GET['error'] ?? ''));
+ob_start(function (string $html) use ($messages, $adminChatError, $conversationId, $active, $threads): string {
+    $lastReadOwnMessageId = 0;
+    foreach ($messages as $message) {
+        if ((int) $message['sender_user_id'] === (int) $_SESSION['user_id'] && (int) $message['is_read'] === 1) {
+            $lastReadOwnMessageId = (int) $message['message_id'];
+        }
+    }
+    $messageIndex = 0;
+    $previousDate = '';
+    $html =
+        preg_replace_callback(
+            '#<div class="bubble ([^"]*)">(.*?)</div>#s',
+            function ($match) use ($messages, &$messageIndex, &$previousDate, $lastReadOwnMessageId) {
+                $message = $messages[$messageIndex++] ?? null;
+                if (!$message) {
+                    return $match[0];
+                }
+                $timestamp = strtotime($message['created_at']);
+                $dateKey = date('Y-m-d', $timestamp);
+                $divider = '';
+                if ($dateKey !== $previousDate) {
+                    $divider = '<div class="chat-date-divider"><span>' . date('d/m/Y', $timestamp) . '</span></div>';
+                    $previousDate = $dateKey;
+                }
+                $receipt =
+                    (int) $message['message_id'] === $lastReadOwnMessageId
+                        ? '<span class="read-receipt">อ่านแล้ว</span>'
+                        : '';
+                return $divider .
+                    '<div class="bubble ' .
+                    $match[1] .
+                    '" data-message-id="' .
+                    (int) $message['message_id'] .
+                    '" data-date="' .
+                    $dateKey .
+                    '">' .
+                    $match[2] .
+                    $receipt .
+                    '</div>';
+            },
+            $html
+        ) ?? $html;
+    $html = str_replace(
+        '<form class="composer" method="post">',
+        '<form class="composer" id="adminChatComposer" method="post" enctype="multipart/form-data" action="/pages/handlers/admin_chat_send_message.php"><label class="admin-chat-attach" title="แนบรูปภาพหรือวิดีโอ">＋<input id="adminChatMedia" type="file" name="chat_media" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"></label>',
+        $html
+    );
+    $html = preg_replace('#(<input name="message_text"[^>]*?)\srequired(\s[^>]*>)#', '$1$2', $html, 1) ?? $html;
+    $media = array_map(
+        fn($m) => $m['image_path']
+            ? [
+                'url' => '/pages/' . ltrim(str_replace('\\', '/', $m['image_path']), '/'),
+                'type' => $m['media_type'] ?: 'image'
+            ]
+            : null,
+        $messages
+    );
+    $extra =
+        '<style>.composer{position:relative;align-items:center}.admin-chat-attach{width:44px;height:44px;flex:0 0 44px;border:1px solid #d18aa7;border-radius:50%;display:grid;place-items:center;color:#b85c80;font-size:25px;cursor:pointer;background:#fff}.admin-chat-attach:hover{background:#fae8ef}.admin-chat-attach input{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none}.admin-media-preview{position:absolute;left:14px;bottom:72px;padding:7px;border:1px solid #e4d3da;border-radius:11px;background:#fff;box-shadow:0 5px 18px #633b4b22;z-index:6}.admin-media-preview img,.admin-media-preview video{display:block;width:130px;height:90px;object-fit:cover;border-radius:7px}.admin-media-preview button{position:absolute;right:-8px;top:-8px;width:24px;height:24px;border:0;border-radius:50%;background:#b94f62;color:#fff;cursor:pointer}.bubble .chat-media{display:block;width:min(320px,100%);max-height:360px;object-fit:cover;border-radius:10px;margin:4px 0 7px}.admin-chat-error{margin:8px 14px;padding:9px 12px;border-radius:8px;background:#fde5e3;color:#a63838;font-size:13px}</style><script>document.addEventListener("DOMContentLoaded",()=>{const media=' .
+        json_encode($media, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) .
+        ';document.querySelectorAll(".messages .bubble").forEach((bubble,index)=>{const item=media[index];if(!item)return;const element=document.createElement(item.type==="video"?"video":"img");element.className="chat-media";element.src=item.url;if(item.type==="video"){element.controls=true;element.preload="metadata";}bubble.insertBefore(element,bubble.querySelector("time"));});const input=document.getElementById("adminChatMedia"),form=document.getElementById("adminChatComposer");input?.addEventListener("change",()=>{form.querySelector(".admin-media-preview")?.remove();const file=input.files[0];if(!file)return;const box=document.createElement("div");box.className="admin-media-preview";const preview=document.createElement(file.type.startsWith("video/")?"video":"img");preview.src=URL.createObjectURL(file);if(preview.tagName==="VIDEO"){preview.muted=true;preview.controls=true;}const remove=document.createElement("button");remove.type="button";remove.textContent="×";remove.onclick=()=>{input.value="";box.remove();};box.append(preview,remove);form.append(box);});});</script>';
+    if ($adminChatError !== '') {
+        $html = str_replace(
+            '<div class="messages">',
+            '<div class="admin-chat-error">' . htmlspecialchars($adminChatError) . '</div><div class="messages">',
+            $html
+        );
+    }
+    $lastMessageId = $messages ? (int) end($messages)['message_id'] : 0;
+    $live =
+        '<script>window.wanawanAdminChat=' .
+        json_encode(
+            [
+                'conversationId' => $conversationId,
+                'lastMessageId' => $lastMessageId,
+                'peerImage' => acImg($active['profile_image'] ?? null),
+                'peerName' => $active['display_name'] ?? 'ลูกค้า',
+                'threadProfiles' => array_map(
+                    fn($thread) => [
+                        'id' => (int) $thread['conversation_id'],
+                        'image' => acImg($thread['profile_image'] ?? null),
+                        'name' => $thread['display_name'] ?? 'ลูกค้า',
+                        'unread' => (int) ($thread['unread_count'] ?? 0)
+                    ],
+                    $threads
+                )
+            ],
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+        ) .
+        ';</script><script src="/assets/js/admin-chat-live.js?v=' .
+        filemtime(__DIR__ . '/../assets/js/admin-chat-live.js') .
+        '" defer></script>';
+    $html = str_replace('</body>', $live . '</body>', $html);
+    return str_replace('</body>', $extra . '</body>', $html);
 });
 ?>
 <!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>กล่องข้อความลูกค้า - วนวรรณ</title><?php require __DIR__ . '/../components/head_styles.php'; ?><style>

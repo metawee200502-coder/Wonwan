@@ -2,10 +2,16 @@
 
 function wanawanAnnotateBooks(PDO $pdo, array $books): array
 {
-    $ids = array_values(array_unique(array_filter(array_map(
-        static fn(array $book): int => (int)($book['book_id'] ?? $book['id'] ?? 0), $books
-    ))));
-    if (!$ids) return $books;
+    $ids = array_values(
+        array_unique(
+            array_filter(
+                array_map(static fn(array $book): int => (int) ($book['book_id'] ?? ($book['id'] ?? 0)), $books)
+            )
+        )
+    );
+    if (!$ids) {
+        return $books;
+    }
 
     $placeholders = implode(',', array_fill(0, count($ids), '?'));
     $sql = "WITH sales AS (
@@ -31,22 +37,32 @@ function wanawanAnnotateBooks(PDO $pdo, array $books): array
     $stmt = $pdo->prepare($sql);
     $stmt->execute($ids);
     $metadata = [];
-    foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) $metadata[(int)$row['book_id']] = $row;
+    foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+        $metadata[(int) $row['book_id']] = $row;
+    }
 
     foreach ($books as &$book) {
-        $id = (int)($book['book_id'] ?? $book['id'] ?? 0);
+        $id = (int) ($book['book_id'] ?? ($book['id'] ?? 0));
         $meta = $metadata[$id] ?? null;
-        if (!$meta) { $book['badge'] = ''; continue; }
-        $sold = (int)$meta['sold_count'];
-        $rank = (int)$meta['category_rank'];
+        if (!$meta) {
+            $book['badge'] = '';
+            continue;
+        }
+        $sold = (int) $meta['sold_count'];
+        $rank = (int) $meta['category_rank'];
         $isNewZone = !empty($meta['is_new_zone']);
         $book['sold_count'] = $sold;
         $book['category_rank'] = $rank;
-        $book['recommendation_score'] = (int)$meta['recommendation_score'];
-        if ($isNewZone && $sold > 0 && $rank <= 10) $book['badge'] = 'ขายดี Top '.$rank;
-        elseif ($isNewZone && $sold > 0 && $rank <= 20) $book['badge'] = 'ขายดี';
-        elseif (strtotime((string)$meta['created_at']) >= strtotime('-1 month')) $book['badge'] = 'มาใหม่';
-        else $book['badge'] = '';
+        $book['recommendation_score'] = (int) $meta['recommendation_score'];
+        if ($isNewZone && $sold > 0 && $rank <= 10) {
+            $book['badge'] = 'ขายดี Top ' . $rank;
+        } elseif ($isNewZone && $sold > 0 && $rank <= 20) {
+            $book['badge'] = 'ขายดี';
+        } elseif (strtotime((string) $meta['created_at']) >= strtotime('-1 month')) {
+            $book['badge'] = 'มาใหม่';
+        } else {
+            $book['badge'] = '';
+        }
     }
     unset($book);
     return $books;
@@ -54,16 +70,22 @@ function wanawanAnnotateBooks(PDO $pdo, array $books): array
 
 function wanawanSortRecommendedBooks(array $books): array
 {
-    usort($books, static fn(array $a,array $b): int =>
-        ((int)($b['recommendation_score']??0) <=> (int)($a['recommendation_score']??0))
-        ?: ((int)($b['book_id']??0) <=> (int)($a['book_id']??0)));
+    usort(
+        $books,
+        static fn(array $a, array $b): int => (int) ($b['recommendation_score'] ?? 0) <=>
+        (int) ($a['recommendation_score'] ?? 0) ?:
+        (int) ($b['book_id'] ?? 0) <=> (int) ($a['book_id'] ?? 0)
+    );
     return $books;
 }
 
 function wanawanSortBestsellerBooks(array $books): array
 {
-    usort($books, static fn(array $a, array $b): int =>
-        ((int)($a['category_rank'] ?? PHP_INT_MAX) <=> (int)($b['category_rank'] ?? PHP_INT_MAX))
-        ?: ((int)($b['sold_count'] ?? 0) <=> (int)($a['sold_count'] ?? 0)));
+    usort(
+        $books,
+        static fn(array $a, array $b): int => (int) ($a['category_rank'] ?? PHP_INT_MAX) <=>
+        (int) ($b['category_rank'] ?? PHP_INT_MAX) ?:
+        (int) ($b['sold_count'] ?? 0) <=> (int) ($a['sold_count'] ?? 0)
+    );
     return $books;
 }

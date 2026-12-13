@@ -5,37 +5,37 @@ require '../config/config.php'; // ได้ตัวแปร $pdo (PDO) มา
 // อนุญาตเฉพาะ POST เท่านั้น
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: ../pages/register_reader.php');
-    exit;
+    exit();
 }
 
 // รับค่าจากฟอร์ม และตัดช่องว่างหน้า-หลัง
-$fullname          = trim($_POST['fullname'] ?? '');
-$email             = trim($_POST['email'] ?? '');
-$password          = $_POST['password'] ?? '';
-$confirm_password  = $_POST['confirm_password'] ?? '';
+$fullname = trim($_POST['fullname'] ?? '');
+$email = trim($_POST['email'] ?? '');
+$password = $_POST['password'] ?? '';
+$confirm_password = $_POST['confirm_password'] ?? '';
 
 // 1) ตรวจสอบว่ากรอกครบทุกช่อง
 if ($fullname === '' || $email === '' || $password === '' || $confirm_password === '') {
     header('Location: ../pages/register_reader.php?error=empty');
-    exit;
+    exit();
 }
 
 // 2) ตรวจสอบรูปแบบอีเมล
 if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
     header('Location: ../pages/register_reader.php?error=email');
-    exit;
+    exit();
 }
 
 // 3) ตรวจสอบความยาวรหัสผ่านขั้นต่ำ
 if (strlen($password) < 8) {
     header('Location: ../pages/register_reader.php?error=short');
-    exit;
+    exit();
 }
 
 // 4) ตรวจสอบว่ารหัสผ่านและยืนยันรหัสผ่านตรงกัน
 if ($password !== $confirm_password) {
     header('Location: ../pages/register_reader.php?error=mismatch');
-    exit;
+    exit();
 }
 
 try {
@@ -45,7 +45,7 @@ try {
 
     if ($check->fetch()) {
         header('Location: ../pages/register_reader.php?error=exists');
-        exit;
+        exit();
     }
 
     // 6) เข้ารหัสรหัสผ่านด้วย bcrypt
@@ -58,19 +58,18 @@ try {
     );
 
     $insert->execute([
-        ':email'             => $email,
-        ':display_name'      => $fullname,
-        ':password_hash'     => $password_hash,
-        ':role'              => 'reader',
-        ':notify_preference' => 'email',
+        ':email' => $email,
+        ':display_name' => $fullname,
+        ':password_hash' => $password_hash,
+        ':role' => 'reader',
+        ':notify_preference' => 'email'
     ]);
 
     $_SESSION['needs_location'] = true;
 
     header('Location: ../pages/register_reader.php?success=1');
-    exit;
-
+    exit();
 } catch (PDOException $e) {
-    die("เกิดข้อผิดพลาดในการสมัครสมาชิก: " . $e->getMessage());
+    die('เกิดข้อผิดพลาดในการสมัครสมาชิก: ' . $e->getMessage());
 }
 ?>

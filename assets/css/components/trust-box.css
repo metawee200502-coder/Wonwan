@@ -47,7 +47,9 @@
     height: 24px;
     stroke-width: 1.8;
 }
-.trust-box__item strong { display: block; }
+.trust-box__item strong {
+    display: block;
+}
 .trust-box__item > div > span {
     display: block;
     font-size: var(--text-xs);
@@ -59,12 +61,19 @@
     place-items: center;
     color: #d99490;
 }
-.trust-box__shield svg { width: 130px; height: 130px; }
+.trust-box__shield svg {
+    width: 130px;
+    height: 130px;
+}
 @media (max-width: 700px) {
     .trust-box {
         grid-template-columns: 1fr;
         padding: 28px 22px;
     }
-    .trust-box__grid { grid-template-columns: 1fr; }
-    .trust-box__shield { display: none; }
+    .trust-box__grid {
+        grid-template-columns: 1fr;
+    }
+    .trust-box__shield {
+        display: none;
+    }
 }

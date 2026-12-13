@@ -1,0 +1,12 @@
+{
+    "printWidth": 120,
+    "tabWidth": 4,
+    "endOfLine": "lf",
+    "singleQuote": true,
+    "trailingComma": "none",
+    "arrowParens": "avoid",
+    "quoteProps": "preserve",
+    "phpVersion": "8.1",
+    "trailingCommaPHP": false,
+    "overrides": [{ "files": "*.css", "options": { "singleQuote": false } }]
+}

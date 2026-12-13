@@ -1,11 +1,12 @@
 <?php
 $img_slots = $img_slots ?? [
-    ['image_cover',  'หน้าปก'],
-    ['image_back',   'ด้านหลัง'],
+    ['image_cover', 'หน้าปก'],
+    ['image_back', 'ด้านหลัง'],
     ['image_inside', 'เนื้อหาข้างใน'],
-    ['image_edge',   'สันหนังสือ'],
+    ['image_edge', 'สันหนังสือ']
 ];
 ?>
+
 <div class="section-card">
     <div class="section-title">
         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
@@ -18,7 +19,8 @@ $img_slots = $img_slots ?? [
     </div>
     <div class="image-grid">
         <?php foreach ($img_slots as [$field, $label]): ?>
-        <label class="image-slot" id="slot_<?= $field ?>">
+
+            <label class="image-slot" id="slot_<?= $field ?>">
             <input type="file" name="<?= $field ?>" accept="image/*"
                    onchange="previewImage(this, 'slot_<?= $field ?>', '<?= $field ?>_url')">
             <input type="hidden" name="<?= $field ?>_url" id="<?= $field ?>_url" value="">
@@ -31,6 +33,7 @@ $img_slots = $img_slots ?? [
             <span class="image-slot-label"><?= $label ?></span>
         </label>
         <?php endforeach; ?>
+
     </div>
     <p class="image-required-note">* อัปโหลดภาพหน้าปก 1 รูป (บังคับ) เพื่อความน่าเชื่อถือ</p>
 </div>

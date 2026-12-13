@@ -1,106 +1,281 @@
 <?php
 session_start();
-require_once __DIR__.'/../config/config.php';
-require_once __DIR__.'/../config/post_notifications.php';
-if (empty($_SESSION['user_id']) || !in_array($_SESSION['role'] ?? '', ['publisher_admin','shop_admin'], true)) { header('Location: dashboard.php'); exit; }
-$userId = (int)$_SESSION['user_id'];
-$isShop=($_SESSION['role']??'')==='shop_admin';
-$sellerType=$isShop?'shop':'publisher';
+require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../config/post_notifications.php';
+if (empty($_SESSION['user_id']) || !in_array($_SESSION['role'] ?? '', ['publisher_admin', 'shop_admin'], true)) {
+    header('Location: dashboard.php');
+    exit();
+}
+$userId = (int) $_SESSION['user_id'];
+$isShop = ($_SESSION['role'] ?? '') === 'shop_admin';
+$sellerType = $isShop ? 'shop' : 'publisher';
 $stmt = $isShop
-    ? $pdo->prepare('SELECT s.*,s.shop_id publisher_id,s.shop_name company_name FROM shop_staff ss JOIN shops s ON s.shop_id=ss.shop_id WHERE ss.user_id=? LIMIT 1')
-    : $pdo->prepare('SELECT p.* FROM publisher_staff ps JOIN publishers p ON p.publisher_id=ps.publisher_id WHERE ps.user_id=? LIMIT 1');
+    ? $pdo->prepare(
+        'SELECT s.*,s.shop_id publisher_id,s.shop_name company_name FROM shop_staff ss JOIN shops s ON s.shop_id=ss.shop_id WHERE ss.user_id=? LIMIT 1'
+    )
+    : $pdo->prepare(
+        'SELECT p.* FROM publisher_staff ps JOIN publishers p ON p.publisher_id=ps.publisher_id WHERE ps.user_id=? LIMIT 1'
+    );
 $stmt->execute([$userId]);
 $publisher = $stmt->fetch(PDO::FETCH_ASSOC);
-if (!$publisher) { header('Location: dashboard.php'); exit; }
-$publisherId=(int)$publisher['publisher_id']; $seller_name=$publisher['company_name']; $role=$_SESSION['role']; $active_menu='profile';
-$postTable=$isShop?'shop_posts':'publisher_posts';$postOwnerColumn=$isShop?'shop_id':'publisher_id';
-if (empty($_SESSION['publisher_profile_csrf'])) $_SESSION['publisher_profile_csrf']=bin2hex(random_bytes(24));
-$success=''; $error='';
-
-function publisherMediaUrl(?string $value): string { return wanawanImageUrl($value, '', ''); }
-function savePublisherImage(array $file,string $prefix,string $folder): string {
-    if (($file['error']??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_OK || ($file['size']??0)>5*1024*1024) throw new RuntimeException('รูปภาพต้องมีขนาดไม่เกิน 5 MB');
-    $mime=(new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
-    $ext=['image/jpeg'=>'jpg','image/png'=>'png','image/webp'=>'webp'][$mime]??null;
-    if (!$ext) throw new RuntimeException('รองรับเฉพาะรูป JPG, PNG และ WEBP');
-    $dir=__DIR__.'/uploads/'.$folder.'/';
-    if (!is_dir($dir) && !mkdir($dir,0755,true) && !is_dir($dir)) throw new RuntimeException('ไม่สามารถสร้างโฟลเดอร์รูปภาพได้');
-    $name=$prefix.'_'.bin2hex(random_bytes(8)).'.'.$ext;
-    if (!move_uploaded_file($file['tmp_name'],$dir.$name)) throw new RuntimeException('อัปโหลดรูปภาพไม่สำเร็จ');
-    return 'uploads/'.$folder.'/'.$name;
+if (!$publisher) {
+    header('Location: dashboard.php');
+    exit();
 }
-
-if ($_SERVER['REQUEST_METHOD']==='POST') {
-    if (!hash_equals($_SESSION['publisher_profile_csrf'],(string)($_POST['csrf_token']??''))) $error='คำขอหมดอายุ กรุณาลองใหม่';
-    else try {
-        if (isset($_POST['save_profile'])) {
-            $name=trim((string)($_POST['company_name']??'')); $bio=trim((string)($_POST['bio']??''));
-            if ($name==='') throw new RuntimeException('กรุณากรอกชื่อสำนักพิมพ์');
-            $profileImage=$publisher['profile_image'];
-            if (!empty($_FILES['profile_image']['name'])) $profileImage=savePublisherImage($_FILES['profile_image'],($isShop?'shop_':'publisher_').$publisherId,$isShop?'shop_profiles':'publisher_profiles');
-            elseif (!empty($_POST['remove_profile_image'])) $profileImage=null;
-            if($isShop){
-                $lat=isset($_POST['latitude'])&&$_POST['latitude']!==''?(float)$_POST['latitude']:null;
-                $lng=isset($_POST['longitude'])&&$_POST['longitude']!==''?(float)$_POST['longitude']:null;
-                $pdo->prepare('UPDATE shops SET shop_name=?,description=?,profile_image=?,latitude=?,longitude=? WHERE shop_id=?')->execute([$name,$bio?:null,$profileImage,$lat,$lng,$publisherId]);
-            }else{
-                $pdo->prepare('UPDATE publishers SET company_name=?,description=?,profile_image=? WHERE publisher_id=?')->execute([$name,$bio?:null,$profileImage,$publisherId]);
-            }
-            $success='บันทึกโปรไฟล์สำนักพิมพ์แล้ว';
-        } elseif (isset($_POST['create_post'])) {
-            $content=trim((string)($_POST['content']??'')); $image=null;
-            $allowedBackgrounds=['#FFFFFF','#FCE8EF','#FFF1DF','#E7F3EC','#E6F1F7','#EFE8F8'];
-            $background=in_array($_POST['background_color']??'',$allowedBackgrounds,true)?$_POST['background_color']:'#FFFFFF';
-            $isBold=!empty($_POST['is_bold'])?1:0;$isItalic=!empty($_POST['is_italic'])?1:0;
-            if (!empty($_FILES['post_image']['name'])) $image=savePublisherImage($_FILES['post_image'],'post_'.$publisherId,$isShop?'shop_posts':'publisher_posts');
-            if ($content==='' && !$image) throw new RuntimeException('กรุณาเขียนข้อความหรือแนบรูปภาพ');
-            $pdo->prepare("INSERT INTO $postTable($postOwnerColumn,content,image_url,background_color,is_bold,is_italic) VALUES(?,?,?,?,?,?)")->execute([$publisherId,$content,$image,$background,$isBold,$isItalic]);
-            $delivery=wanawanNotifyPostFollowers($pdo,$sellerType,$publisherId,(string)$publisher['company_name'],$content);
-            $success='เผยแพร่ประกาศแล้ว · แจ้งผู้ติดตาม '.number_format($delivery['followers']).' คน';
-        } elseif (isset($_POST['delete_post'])) {
-            $pdo->prepare("DELETE FROM $postTable WHERE post_id=? AND $postOwnerColumn=?")->execute([(int)$_POST['post_id'],$publisherId]);
-            $success='ลบประกาศแล้ว';
-        }
-        $stmt->execute([$userId]); $publisher=$stmt->fetch(PDO::FETCH_ASSOC); $seller_name=$publisher['company_name'];
-    } catch (Throwable $e) { $error=$e->getMessage(); }
+$publisherId = (int) $publisher['publisher_id'];
+$seller_name = $publisher['company_name'];
+$role = $_SESSION['role'];
+$active_menu = 'profile';
+$postTable = $isShop ? 'shop_posts' : 'publisher_posts';
+$postOwnerColumn = $isShop ? 'shop_id' : 'publisher_id';
+if (empty($_SESSION['publisher_profile_csrf'])) {
+    $_SESSION['publisher_profile_csrf'] = bin2hex(random_bytes(24));
 }
-$postsStmt=$pdo->prepare("SELECT * FROM $postTable WHERE $postOwnerColumn=? ORDER BY created_at DESC,post_id DESC");
-$postsStmt->execute([$publisherId]); $posts=$postsStmt->fetchAll(PDO::FETCH_ASSOC);
-$bookCountStmt=$pdo->prepare("SELECT COUNT(*) FROM books WHERE seller_type=? AND seller_id=? AND status='available'");$bookCountStmt->execute([$sellerType,$publisherId]);$bookCount=(int)$bookCountStmt->fetchColumn();
-$profileImage=publisherMediaUrl($publisher['profile_image']??null);
-$displayPublisherName=wanawanSellerName($publisher['company_name'],$sellerType);
-$latestBooksStmt=$pdo->prepare("SELECT book_id,title,author,price,image_cover,book_type FROM books WHERE seller_type=? AND seller_id=? AND status='available' ORDER BY created_at DESC,book_id DESC LIMIT 8");
-$latestBooksStmt->execute([$sellerType,$publisherId]);$latestBooks=$latestBooksStmt->fetchAll(PDO::FETCH_ASSOC);
-ob_start(function(string $html) use ($latestBooks,$displayPublisherName,$publisher,$posts,$isShop,$publisherId): string {
-    $cards='';
-    foreach($latestBooks as $item){
-        $image=publisherMediaUrl($item['image_cover']??null);
-        $cover=$image?'<img src="'.htmlspecialchars($image).'" alt="" style="width:88px;height:124px;object-fit:cover;border-radius:6px">':'<img src="/assets/image/minilogo.png" alt="" style="width:74px;height:74px;object-fit:contain">';
-        $cards.='<a href="/pages/book_detail.php?id='.(int)$item['book_id'].'" style="color:inherit;text-decoration:none;border:1px solid #eadde1;border-radius:13px;overflow:hidden;background:#fff;box-shadow:0 3px 10px #6c44500d">'
-            .'<div style="height:170px;background:#fae8e1;display:grid;place-items:center">'.$cover.'</div>'
-            .'<div style="padding:13px"><strong style="display:block;color:#295e67;margin-bottom:5px">'.htmlspecialchars($item['title']).'</strong>'
-            .'<small style="display:block;color:#887980;margin-bottom:8px">'.htmlspecialchars($item['author']?:'-').'</small><b style="color:#c56f8e">฿'.number_format((float)$item['price'],2).'</b></div></a>';
+$success = '';
+$error = '';
+
+function publisherMediaUrl(?string $value): string
+{
+    return wanawanImageUrl($value, '', '');
+}
+function savePublisherImage(array $file, string $prefix, string $folder): string
+{
+    if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || ($file['size'] ?? 0) > 5 * 1024 * 1024) {
+        throw new RuntimeException('รูปภาพต้องมีขนาดไม่เกิน 5 MB');
     }
-    if($cards==='')$cards='<div style="grid-column:1/-1;text-align:center;padding:36px;color:#8b7d82">ยังไม่มีหนังสือที่เปิดขาย</div>';
-    $section='<section class="panel" style="margin-top:20px"><h2>หนังสือที่ลูกค้าเห็นบนโปรไฟล์</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:13px">'.$cards.'</div></section>';
-    $marker='<section class="panel" style="margin-top:20px"><h2>โพสต์ของสำนักพิมพ์</h2>';
-    $html=str_replace($marker,$section.$marker,$html);
-    $html=str_replace('<div class="store-info"><h2>'.htmlspecialchars($publisher['company_name']).'</h2>','<div class="store-info"><h2>'.htmlspecialchars($displayPublisherName).'</h2>',$html);
-    $html=str_replace(['สร้างโพสต์ใหม่','เผยแพร่โพสต์','โพสต์ของสำนักพิมพ์','แชร์ข่าวหนังสือใหม่ กิจกรรม หรือเรื่องราวจากสำนักพิมพ์...','ต้องการลบโพสต์นี้ใช่หรือไม่?'],['เพิ่มประกาศใหม่','เผยแพร่ประกาศ','ประกาศของสำนักพิมพ์','เขียนประกาศ ข่าวหนังสือใหม่ กิจกรรม หรือเรื่องราวจากสำนักพิมพ์...','ต้องการลบประกาศนี้ใช่หรือไม่?'],$html);
-    $controls='<div class="announcement-style-controls"><strong>สีพื้นหลังประกาศ</strong><div class="color-options">';
-    foreach(['#FFFFFF'=>'ขาว','#FCE8EF'=>'ชมพู','#FFF1DF'=>'ครีม','#E7F3EC'=>'เขียว','#E6F1F7'=>'ฟ้า','#EFE8F8'=>'ม่วง'] as $color=>$label)$controls.='<label title="'.$label.'"><input type="radio" name="background_color" value="'.$color.'"'.($color==='#FFFFFF'?' checked':'').'><span style="background:'.$color.'"></span></label>';
-    $controls.='</div><div class="text-options"><label><input type="checkbox" name="is_bold" value="1"> <b>ตัวหนา</b></label><label><input type="checkbox" name="is_italic" value="1"> <i>ตัวเอียง</i></label></div></div>';
-    $html=preg_replace('#(<textarea name="content"[^>]*>.*?</textarea>)#s','$1'.$controls,$html,1)??$html;
-    $postStyles=array_map(fn($post)=>['background'=>$post['background_color']??'#FFFFFF','bold'=>!empty($post['is_bold']),'italic'=>!empty($post['is_italic'])],$posts);
-    $extra='<style>.announcement-style-controls{margin:12px 0 16px;padding:13px;border:1px solid #eadde1;border-radius:10px;background:#fffafb}.announcement-style-controls>strong{display:block;font-size:13px;margin-bottom:9px}.color-options{display:flex;gap:9px;flex-wrap:wrap}.color-options input{position:absolute;opacity:0}.color-options span{display:block;width:30px;height:30px;border:2px solid #e1d4d8;border-radius:50%;cursor:pointer;box-shadow:inset 0 0 0 3px #fff}.color-options input:checked+span{border-color:#b9587d;transform:scale(1.1)}.text-options{display:flex;gap:18px;margin-top:12px;font-size:13px}.post{margin:0 0 12px!important;padding:15px!important;border:1px solid #eadde1!important;border-radius:12px!important}.post img{width:220px!important;height:140px!important;max-height:none!important;object-fit:contain!important;background:#f8f2ef!important;border-radius:9px!important;margin-top:8px!important}.post p{margin:8px 0!important}</style><script>document.addEventListener("DOMContentLoaded",()=>{const styles='.json_encode($postStyles,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES).';document.querySelectorAll(".post").forEach((post,index)=>{const s=styles[index]||{};post.style.backgroundColor=s.background||"#FFFFFF";const text=post.querySelector("p");if(text){text.style.fontWeight=s.bold?"700":"400";text.style.fontStyle=s.italic?"italic":"normal";}});});</script>';
-    if($isShop){
-        $html=str_replace(
-            ['โปรไฟล์สำนักพิมพ์','ชื่อสำนักพิมพ์','แนะนำสำนักพิมพ์','ของสำนักพิมพ์','จากสำนักพิมพ์','สำนักพิมพ์...','type=publisher&amp;id='.$publisherId],
-            ['โปรไฟล์ร้านหนังสือ','ชื่อร้านหนังสือ','แนะนำร้านหนังสือ','ของร้านหนังสือ','จากร้านหนังสือ','ร้านหนังสือ...','type=shop&amp;id='.$publisherId],
+    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
+    $ext = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'][$mime] ?? null;
+    if (!$ext) {
+        throw new RuntimeException('รองรับเฉพาะรูป JPG, PNG และ WEBP');
+    }
+    $dir = __DIR__ . '/uploads/' . $folder . '/';
+    if (!is_dir($dir) && !mkdir($dir, 0755, true) && !is_dir($dir)) {
+        throw new RuntimeException('ไม่สามารถสร้างโฟลเดอร์รูปภาพได้');
+    }
+    $name = $prefix . '_' . bin2hex(random_bytes(8)) . '.' . $ext;
+    if (!move_uploaded_file($file['tmp_name'], $dir . $name)) {
+        throw new RuntimeException('อัปโหลดรูปภาพไม่สำเร็จ');
+    }
+    return 'uploads/' . $folder . '/' . $name;
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!hash_equals($_SESSION['publisher_profile_csrf'], (string) ($_POST['csrf_token'] ?? ''))) {
+        $error = 'คำขอหมดอายุ กรุณาลองใหม่';
+    } else {
+        try {
+            if (isset($_POST['save_profile'])) {
+                $name = trim((string) ($_POST['company_name'] ?? ''));
+                $bio = trim((string) ($_POST['bio'] ?? ''));
+                if ($name === '') {
+                    throw new RuntimeException('กรุณากรอกชื่อสำนักพิมพ์');
+                }
+                $profileImage = $publisher['profile_image'];
+                if (!empty($_FILES['profile_image']['name'])) {
+                    $profileImage = savePublisherImage(
+                        $_FILES['profile_image'],
+                        ($isShop ? 'shop_' : 'publisher_') . $publisherId,
+                        $isShop ? 'shop_profiles' : 'publisher_profiles'
+                    );
+                } elseif (!empty($_POST['remove_profile_image'])) {
+                    $profileImage = null;
+                }
+                if ($isShop) {
+                    $lat = isset($_POST['latitude']) && $_POST['latitude'] !== '' ? (float) $_POST['latitude'] : null;
+                    $lng =
+                        isset($_POST['longitude']) && $_POST['longitude'] !== '' ? (float) $_POST['longitude'] : null;
+                    $pdo->prepare(
+                        'UPDATE shops SET shop_name=?,description=?,profile_image=?,latitude=?,longitude=? WHERE shop_id=?'
+                    )->execute([$name, $bio ?: null, $profileImage, $lat, $lng, $publisherId]);
+                } else {
+                    $pdo->prepare(
+                        'UPDATE publishers SET company_name=?,description=?,profile_image=? WHERE publisher_id=?'
+                    )->execute([$name, $bio ?: null, $profileImage, $publisherId]);
+                }
+                $success = 'บันทึกโปรไฟล์สำนักพิมพ์แล้ว';
+            } elseif (isset($_POST['create_post'])) {
+                $content = trim((string) ($_POST['content'] ?? ''));
+                $image = null;
+                $allowedBackgrounds = ['#FFFFFF', '#FCE8EF', '#FFF1DF', '#E7F3EC', '#E6F1F7', '#EFE8F8'];
+                $background = in_array($_POST['background_color'] ?? '', $allowedBackgrounds, true)
+                    ? $_POST['background_color']
+                    : '#FFFFFF';
+                $isBold = !empty($_POST['is_bold']) ? 1 : 0;
+                $isItalic = !empty($_POST['is_italic']) ? 1 : 0;
+                if (!empty($_FILES['post_image']['name'])) {
+                    $image = savePublisherImage(
+                        $_FILES['post_image'],
+                        'post_' . $publisherId,
+                        $isShop ? 'shop_posts' : 'publisher_posts'
+                    );
+                }
+                if ($content === '' && !$image) {
+                    throw new RuntimeException('กรุณาเขียนข้อความหรือแนบรูปภาพ');
+                }
+                $pdo->prepare(
+                    "INSERT INTO $postTable($postOwnerColumn,content,image_url,background_color,is_bold,is_italic) VALUES(?,?,?,?,?,?)"
+                )->execute([$publisherId, $content, $image, $background, $isBold, $isItalic]);
+                $delivery = wanawanNotifyPostFollowers(
+                    $pdo,
+                    $sellerType,
+                    $publisherId,
+                    (string) $publisher['company_name'],
+                    $content
+                );
+                $success = 'เผยแพร่ประกาศแล้ว · แจ้งผู้ติดตาม ' . number_format($delivery['followers']) . ' คน';
+            } elseif (isset($_POST['delete_post'])) {
+                $pdo->prepare("DELETE FROM $postTable WHERE post_id=? AND $postOwnerColumn=?")->execute([
+                    (int) $_POST['post_id'],
+                    $publisherId
+                ]);
+                $success = 'ลบประกาศแล้ว';
+            }
+            $stmt->execute([$userId]);
+            $publisher = $stmt->fetch(PDO::FETCH_ASSOC);
+            $seller_name = $publisher['company_name'];
+        } catch (Throwable $e) {
+            $error = $e->getMessage();
+        };
+    }
+}
+$postsStmt = $pdo->prepare("SELECT * FROM $postTable WHERE $postOwnerColumn=? ORDER BY created_at DESC,post_id DESC");
+$postsStmt->execute([$publisherId]);
+$posts = $postsStmt->fetchAll(PDO::FETCH_ASSOC);
+$bookCountStmt = $pdo->prepare("SELECT COUNT(*) FROM books WHERE seller_type=? AND seller_id=? AND status='available'");
+$bookCountStmt->execute([$sellerType, $publisherId]);
+$bookCount = (int) $bookCountStmt->fetchColumn();
+$profileImage = publisherMediaUrl($publisher['profile_image'] ?? null);
+$displayPublisherName = wanawanSellerName($publisher['company_name'], $sellerType);
+$latestBooksStmt = $pdo->prepare(
+    "SELECT book_id,title,author,price,image_cover,book_type FROM books WHERE seller_type=? AND seller_id=? AND status='available' ORDER BY created_at DESC,book_id DESC LIMIT 8"
+);
+$latestBooksStmt->execute([$sellerType, $publisherId]);
+$latestBooks = $latestBooksStmt->fetchAll(PDO::FETCH_ASSOC);
+ob_start(function (string $html) use (
+    $latestBooks,
+    $displayPublisherName,
+    $publisher,
+    $posts,
+    $isShop,
+    $publisherId
+): string {
+    $cards = '';
+    foreach ($latestBooks as $item) {
+        $image = publisherMediaUrl($item['image_cover'] ?? null);
+        $cover = $image
+            ? '<img src="' .
+                htmlspecialchars($image) .
+                '" alt="" style="width:88px;height:124px;object-fit:cover;border-radius:6px">'
+            : '<img src="/assets/image/minilogo.png" alt="" style="width:74px;height:74px;object-fit:contain">';
+        $cards .=
+            '<a href="/pages/book_detail.php?id=' .
+            (int) $item['book_id'] .
+            '" style="color:inherit;text-decoration:none;border:1px solid #eadde1;border-radius:13px;overflow:hidden;background:#fff;box-shadow:0 3px 10px #6c44500d">' .
+            '<div style="height:170px;background:#fae8e1;display:grid;place-items:center">' .
+            $cover .
+            '</div>' .
+            '<div style="padding:13px"><strong style="display:block;color:#295e67;margin-bottom:5px">' .
+            htmlspecialchars($item['title']) .
+            '</strong>' .
+            '<small style="display:block;color:#887980;margin-bottom:8px">' .
+            htmlspecialchars($item['author'] ?: '-') .
+            '</small><b style="color:#c56f8e">฿' .
+            number_format((float) $item['price'], 2) .
+            '</b></div></a>';
+    }
+    if ($cards === '') {
+        $cards = '<div style="grid-column:1/-1;text-align:center;padding:36px;color:#8b7d82">ยังไม่มีหนังสือที่เปิดขาย</div>';
+    }
+    $section =
+        '<section class="panel" style="margin-top:20px"><h2>หนังสือที่ลูกค้าเห็นบนโปรไฟล์</h2><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:13px">' .
+        $cards .
+        '</div></section>';
+    $marker = '<section class="panel" style="margin-top:20px"><h2>โพสต์ของสำนักพิมพ์</h2>';
+    $html = str_replace($marker, $section . $marker, $html);
+    $html = str_replace(
+        '<div class="store-info"><h2>' . htmlspecialchars($publisher['company_name']) . '</h2>',
+        '<div class="store-info"><h2>' . htmlspecialchars($displayPublisherName) . '</h2>',
+        $html
+    );
+    $html = str_replace(
+        [
+            'สร้างโพสต์ใหม่',
+            'เผยแพร่โพสต์',
+            'โพสต์ของสำนักพิมพ์',
+            'แชร์ข่าวหนังสือใหม่ กิจกรรม หรือเรื่องราวจากสำนักพิมพ์...',
+            'ต้องการลบโพสต์นี้ใช่หรือไม่?'
+        ],
+        [
+            'เพิ่มประกาศใหม่',
+            'เผยแพร่ประกาศ',
+            'ประกาศของสำนักพิมพ์',
+            'เขียนประกาศ ข่าวหนังสือใหม่ กิจกรรม หรือเรื่องราวจากสำนักพิมพ์...',
+            'ต้องการลบประกาศนี้ใช่หรือไม่?'
+        ],
+        $html
+    );
+    $controls = '<div class="announcement-style-controls"><strong>สีพื้นหลังประกาศ</strong><div class="color-options">';
+    foreach (
+        [
+            '#FFFFFF' => 'ขาว',
+            '#FCE8EF' => 'ชมพู',
+            '#FFF1DF' => 'ครีม',
+            '#E7F3EC' => 'เขียว',
+            '#E6F1F7' => 'ฟ้า',
+            '#EFE8F8' => 'ม่วง'
+        ]
+        as $color => $label
+    ) {
+        $controls .=
+            '<label title="' .
+            $label .
+            '"><input type="radio" name="background_color" value="' .
+            $color .
+            '"' .
+            ($color === '#FFFFFF' ? ' checked' : '') .
+            '><span style="background:' .
+            $color .
+            '"></span></label>';
+    }
+    $controls .=
+        '</div><div class="text-options"><label><input type="checkbox" name="is_bold" value="1"> <b>ตัวหนา</b></label><label><input type="checkbox" name="is_italic" value="1"> <i>ตัวเอียง</i></label></div></div>';
+    $html = preg_replace('#(<textarea name="content"[^>]*>.*?</textarea>)#s', '$1' . $controls, $html, 1) ?? $html;
+    $postStyles = array_map(
+        fn($post) => [
+            'background' => $post['background_color'] ?? '#FFFFFF',
+            'bold' => !empty($post['is_bold']),
+            'italic' => !empty($post['is_italic'])
+        ],
+        $posts
+    );
+    $extra =
+        '<style>.announcement-style-controls{margin:12px 0 16px;padding:13px;border:1px solid #eadde1;border-radius:10px;background:#fffafb}.announcement-style-controls>strong{display:block;font-size:13px;margin-bottom:9px}.color-options{display:flex;gap:9px;flex-wrap:wrap}.color-options input{position:absolute;opacity:0}.color-options span{display:block;width:30px;height:30px;border:2px solid #e1d4d8;border-radius:50%;cursor:pointer;box-shadow:inset 0 0 0 3px #fff}.color-options input:checked+span{border-color:#b9587d;transform:scale(1.1)}.text-options{display:flex;gap:18px;margin-top:12px;font-size:13px}.post{margin:0 0 12px!important;padding:15px!important;border:1px solid #eadde1!important;border-radius:12px!important}.post img{width:220px!important;height:140px!important;max-height:none!important;object-fit:contain!important;background:#f8f2ef!important;border-radius:9px!important;margin-top:8px!important}.post p{margin:8px 0!important}</style><script>document.addEventListener("DOMContentLoaded",()=>{const styles=' .
+        json_encode($postStyles, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) .
+        ';document.querySelectorAll(".post").forEach((post,index)=>{const s=styles[index]||{};post.style.backgroundColor=s.background||"#FFFFFF";const text=post.querySelector("p");if(text){text.style.fontWeight=s.bold?"700":"400";text.style.fontStyle=s.italic?"italic":"normal";}});});</script>';
+    if ($isShop) {
+        $html = str_replace(
+            [
+                'โปรไฟล์สำนักพิมพ์',
+                'ชื่อสำนักพิมพ์',
+                'แนะนำสำนักพิมพ์',
+                'ของสำนักพิมพ์',
+                'จากสำนักพิมพ์',
+                'สำนักพิมพ์...',
+                'type=publisher&amp;id=' . $publisherId
+            ],
+            [
+                'โปรไฟล์ร้านหนังสือ',
+                'ชื่อร้านหนังสือ',
+                'แนะนำร้านหนังสือ',
+                'ของร้านหนังสือ',
+                'จากร้านหนังสือ',
+                'ร้านหนังสือ...',
+                'type=shop&amp;id=' . $publisherId
+            ],
             $html
         );
     }
-    return str_replace('</body>',$extra.'</body>',$html);
+    return str_replace('</body>', $extra . '</body>', $html);
 });
 ?>
 <!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>โปรไฟล์สำนักพิมพ์</title><?php require __DIR__ . '/../components/head_styles.php'; ?><style>

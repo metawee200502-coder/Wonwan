@@ -5,10 +5,12 @@ require_once __DIR__ . '/../config/config.php';
 // ออกจากระบบได้เฉพาะผ่าน POST (ฟอร์มในเมนู) กันเว็บอื่นแอบฝังลิงก์ให้ผู้ใช้หลุดออกจากระบบ
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
     header('Location: /pages/home.php');
-    exit;
+    exit();
 }
 
-if (session_status() === PHP_SESSION_NONE) session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
 $_SESSION = [];
 
@@ -30,4 +32,4 @@ setcookie('wanawan_support_token', '', time() - 42000, '/');
 
 session_destroy();
 header('Location: /pages/login.php');
-exit;
+exit();

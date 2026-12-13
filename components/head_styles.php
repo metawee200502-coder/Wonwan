@@ -22,10 +22,15 @@ $wanawanCssFiles = [
     'components/table.css',
     'components/pagination.css',
     'components/modal.css',
-    'components/feedback.css',
+    'components/feedback.css'
 ];
 foreach ($wanawanCssFiles as $wanawanCssFile) {
     $wanawanCssPath = __DIR__ . '/../assets/css/' . $wanawanCssFile;
-    echo '<link rel="stylesheet" href="/assets/css/' . $wanawanCssFile . '?v=' . (is_file($wanawanCssPath) ? filemtime($wanawanCssPath) : 0) . '">' . "\n";
+    echo '<link rel="stylesheet" href="/assets/css/' .
+        $wanawanCssFile .
+        '?v=' .
+        (is_file($wanawanCssPath) ? filemtime($wanawanCssPath) : 0) .
+        '">' .
+        "\n";
 }
 unset($wanawanCssFiles, $wanawanCssFile, $wanawanCssPath);

@@ -20,9 +20,20 @@ body {
     -webkit-user-select: none;
     overscroll-behavior-inline: contain;
 }
-.announcement-list::-webkit-scrollbar { display: none; width: 0; height: 0; }
-.announcement-list.is-dragging { cursor: grabbing; scroll-snap-type: none !important; }
-.announcement-list img { -webkit-user-drag: none; user-drag: none; pointer-events: none; }
+.announcement-list::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+}
+.announcement-list.is-dragging {
+    cursor: grabbing;
+    scroll-snap-type: none !important;
+}
+.announcement-list img {
+    -webkit-user-drag: none;
+    user-drag: none;
+    pointer-events: none;
+}
 
 /* ==========================================================
    RESPONSIVE FOUNDATION
@@ -33,23 +44,82 @@ html {
     overflow-x: hidden;
     -webkit-text-size-adjust: 100%;
 }
-*, *::before, *::after { box-sizing: border-box; }
-body { width: 100%; min-width: 0; overflow-x: hidden; }
-main, section, article, aside, nav, form { min-width: 0; }
-img, svg, video, canvas { max-width: 100%; }
-img { height: auto; }
-button, input, select, textarea { max-width: 100%; }
-.book-card { min-width: 0; }
-.followers-link { cursor: pointer; border-radius: 9px; transition: background-color .2s, transform .2s; }
-.followers-link:hover, .followers-link:focus-visible { background: #f9e9e5; outline: none; transform: translateY(-1px); }
-.notice.follow .icon { font-size: 0 !important; background: #f8e4eb; color: #b85f7f; }
-.notice.follow .icon::after { content: "♥"; font-size: 20px; }
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+body {
+    width: 100%;
+    min-width: 0;
+    overflow-x: hidden;
+}
+main,
+section,
+article,
+aside,
+nav,
+form {
+    min-width: 0;
+}
+img,
+svg,
+video,
+canvas {
+    max-width: 100%;
+}
+img {
+    height: auto;
+}
+button,
+input,
+select,
+textarea {
+    max-width: 100%;
+}
+.book-card {
+    min-width: 0;
+}
+.followers-link {
+    cursor: pointer;
+    border-radius: 9px;
+    transition:
+        background-color 0.2s,
+        transform 0.2s;
+}
+.followers-link:hover,
+.followers-link:focus-visible {
+    background: #f9e9e5;
+    outline: none;
+    transform: translateY(-1px);
+}
+.notice.follow .icon {
+    font-size: 0 !important;
+    background: #f8e4eb;
+    color: #b85f7f;
+}
+.notice.follow .icon::after {
+    content: "♥";
+    font-size: 20px;
+}
 
 @media (max-width: 1180px) {
-    .header-topbar { padding-left: 28px; padding-right: 28px; }
-    .header-breadcrumb { padding-left: 28px; padding-right: 28px; }
-    .nav-menu-bar__inner { padding-left: 20px; padding-right: 20px; }
-    .footer-inner { padding-left: 28px; padding-right: 28px; }
+    .header-topbar {
+        padding-left: 28px;
+        padding-right: 28px;
+    }
+    .header-breadcrumb {
+        padding-left: 28px;
+        padding-right: 28px;
+    }
+    .nav-menu-bar__inner {
+        padding-left: 20px;
+        padding-right: 20px;
+    }
+    .footer-inner {
+        padding-left: 28px;
+        padding-right: 28px;
+    }
 }
 
 /* iPad portrait and smaller tablets */
@@ -63,13 +133,36 @@ button, input, select, textarea { max-width: 100%; }
         padding: 10px 18px;
         gap: 12px;
     }
-    .header-search { min-width: 0; }
-    .header-breadcrumb { padding-left: 18px; padding-right: 18px; overflow-x: auto; flex-wrap: nowrap; }
-    .header-breadcrumb__current { max-width: 48vw; overflow: hidden; text-overflow: ellipsis; }
-    .footer-inner { padding-left: 22px; padding-right: 22px; gap: 26px; }
-    .profile-sidebar { scrollbar-width: thin; }
-    .profile-menu { min-height: 58px; }
-    .modal-box, .confirm-modal { max-height: calc(100dvh - 32px); overflow-y: auto; }
+    .header-search {
+        min-width: 0;
+    }
+    .header-breadcrumb {
+        padding-left: 18px;
+        padding-right: 18px;
+        overflow-x: auto;
+        flex-wrap: nowrap;
+    }
+    .header-breadcrumb__current {
+        max-width: 48vw;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .footer-inner {
+        padding-left: 22px;
+        padding-right: 22px;
+        gap: 26px;
+    }
+    .profile-sidebar {
+        scrollbar-width: thin;
+    }
+    .profile-menu {
+        min-height: 58px;
+    }
+    .modal-box,
+    .confirm-modal {
+        max-height: calc(100dvh - 32px);
+        overflow-y: auto;
+    }
 }
 
 /* Phones */
@@ -84,21 +177,73 @@ button, input, select, textarea { max-width: 100%; }
         padding: 8px 12px;
         gap: 8px;
     }
-    .header-logo { gap: 6px; }
-    .header-logo img { width: 58px; height: 38px; }
-    .header-logo__name { font-size: 17px; }
-    .header-logo__tagline { display: none; }
-    .header-actions { margin-left: auto; gap: 0; }
-    .icon-btn { width: 36px; height: 36px; }
-    .header-avatar { width: 36px; height: 36px; }
-    .header-search { flex-basis: 100%; order: 3; }
-    .header-search form { min-height: 42px; padding: 7px 13px; }
-    .header-breadcrumb { padding: 7px 12px; font-size: 12px; }
-    .nav-menu-bar a { padding: 11px 16px; }
-    .nav-menu-bar .nav-ico { width: 16px; height: 16px; }
-    .footer-inner { grid-template-columns: 1fr; padding: 0 18px 28px; }
-    .footer-bottom__inner { padding-left: 18px; padding-right: 18px; }
-    input, select, textarea { font-size: 16px !important; }
-    button, [class*="btn"], [class*="button"] { min-height: 42px; }
-    .pagination { max-width: 100%; overflow-x: auto; justify-content: flex-start; padding-left: 2px; padding-right: 2px; }
+    .header-logo {
+        gap: 6px;
+    }
+    .header-logo img {
+        width: 58px;
+        height: 38px;
+    }
+    .header-logo__name {
+        font-size: 17px;
+    }
+    .header-logo__tagline {
+        display: none;
+    }
+    .header-actions {
+        margin-left: auto;
+        gap: 0;
+    }
+    .icon-btn {
+        width: 36px;
+        height: 36px;
+    }
+    .header-avatar {
+        width: 36px;
+        height: 36px;
+    }
+    .header-search {
+        flex-basis: 100%;
+        order: 3;
+    }
+    .header-search form {
+        min-height: 42px;
+        padding: 7px 13px;
+    }
+    .header-breadcrumb {
+        padding: 7px 12px;
+        font-size: 12px;
+    }
+    .nav-menu-bar a {
+        padding: 11px 16px;
+    }
+    .nav-menu-bar .nav-ico {
+        width: 16px;
+        height: 16px;
+    }
+    .footer-inner {
+        grid-template-columns: 1fr;
+        padding: 0 18px 28px;
+    }
+    .footer-bottom__inner {
+        padding-left: 18px;
+        padding-right: 18px;
+    }
+    input,
+    select,
+    textarea {
+        font-size: 16px !important;
+    }
+    button,
+    [class*="btn"],
+    [class*="button"] {
+        min-height: 42px;
+    }
+    .pagination {
+        max-width: 100%;
+        overflow-x: auto;
+        justify-content: flex-start;
+        padding-left: 2px;
+        padding-right: 2px;
+    }
 }

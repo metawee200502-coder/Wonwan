@@ -12,7 +12,9 @@
     flex-direction: column;
     box-shadow: var(--shadow-card);
     background-color: var(--card-bg);
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
     position: relative;
     width: 100%;
     height: 100%;
@@ -31,7 +33,7 @@
     font-size: 24px;
     font-weight: 700;
     color: #fff;
-    text-shadow: 0 2px 8px rgba(0,0,0,0.4);
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
 }
 .book-card:hover {
     transform: translateY(-3px);
@@ -124,11 +126,45 @@
     color: #c9506e;
     transform: scale(1.15);
 }
-.book-card__wish.active { background: #fff5f0; border: 1.5px solid #f0c4c4; box-shadow: 0 2px 10px rgba(232, 84, 106, 0.25); }
-.book-card__wish.active svg { color: #e8546a; fill: #e8546a; stroke: #e8546a; }
-.book-card__wish.active:hover { background: #fde8ec; box-shadow: 0 3px 14px rgba(232, 84, 106, 0.35); }
+.book-card__wish.active {
+    background: #fff5f0;
+    border: 1.5px solid #f0c4c4;
+    box-shadow: 0 2px 10px rgba(232, 84, 106, 0.25);
+}
+.book-card__wish.active svg {
+    color: #e8546a;
+    fill: #e8546a;
+    stroke: #e8546a;
+}
+.book-card__wish.active:hover {
+    background: #fde8ec;
+    box-shadow: 0 3px 14px rgba(232, 84, 106, 0.35);
+}
 
-.book-card__tag-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px}.book-card__tag-row .book-card__source-tag{margin-bottom:0}.book-card__promo{display:inline-flex;align-items:center;background:linear-gradient(135deg,#d85c7f,#b83f63);color:#fff;padding:4px 9px;border-radius:5px;box-shadow:0 2px 7px #8f345233;max-width:100%;font-size:10px;font-weight:700;line-height:1.2;white-space:nowrap}
+.book-card__tag-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+}
+.book-card__tag-row .book-card__source-tag {
+    margin-bottom: 0;
+}
+.book-card__promo {
+    display: inline-flex;
+    align-items: center;
+    background: linear-gradient(135deg, #d85c7f, #b83f63);
+    color: #fff;
+    padding: 4px 9px;
+    border-radius: 5px;
+    box-shadow: 0 2px 7px #8f345233;
+    max-width: 100%;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+}
 
 /* ---------- Zone ข้อมูล ---------- */
 /* โทนสีเหมือนกันทุก card_type [1] */
@@ -137,11 +173,62 @@
     padding: 14px 16px 6px;
     flex: 1;
 }
-.book-card__source-tag{width:max-content;max-width:100%;display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:5px;font-size:10px;font-weight:700;line-height:1.2;margin-bottom:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.book-card__source-tag::before{content:'✓';width:14px;height:14px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:9px;flex:0 0 14px}
-.book-card__source-tag--publisher{color:#a14468;background:#f9dce7;border:1px solid #edbfd0}.book-card__source-tag--publisher::before{background:#c65f86}
-.book-card__source-tag--shop{color:#176272;background:#dff2f3;border:1px solid #b9dde0}.book-card__source-tag--shop::before{background:#268091}
-.book-card__source-tag--user{color:#756a6e;background:#f2eeee;border:1px solid #e1d9dc}.book-card__source-tag--user::before{content:'บุคคล';width:auto;height:auto;background:none;color:#8c7e83;font-size:9px}
+.book-card__source-tag {
+    width: max-content;
+    max-width: 100%;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    border-radius: 5px;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.2;
+    margin-bottom: 8px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.book-card__source-tag::before {
+    content: "✓";
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    font-size: 9px;
+    flex: 0 0 14px;
+}
+.book-card__source-tag--publisher {
+    color: #a14468;
+    background: #f9dce7;
+    border: 1px solid #edbfd0;
+}
+.book-card__source-tag--publisher::before {
+    background: #c65f86;
+}
+.book-card__source-tag--shop {
+    color: #176272;
+    background: #dff2f3;
+    border: 1px solid #b9dde0;
+}
+.book-card__source-tag--shop::before {
+    background: #268091;
+}
+.book-card__source-tag--user {
+    color: #756a6e;
+    background: #f2eeee;
+    border: 1px solid #e1d9dc;
+}
+.book-card__source-tag--user::before {
+    content: "บุคคล";
+    width: auto;
+    height: auto;
+    background: none;
+    color: #8c7e83;
+    font-size: 9px;
+}
 
 .book-card__title-row {
     display: flex;
@@ -182,11 +269,36 @@
     flex-direction: column;
     gap: 8px;
 }
-.book-card__owner-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-.book-card__owner-actions form { margin:0; }
-.book-card__owner-btn { min-height:40px;width:100%;border-radius:var(--radius-md);border:1px solid var(--secondary-color);background:#fff;color:var(--secondary-color);font-family:var(--font-family);font-size:var(--text-sm);font-weight:600;cursor:pointer;display:grid;place-items:center;text-decoration:none; }
-.book-card__owner-btn--delete { border-color:#c96b67;color:#b84d49; }
-.book-card__owner-btn:hover { background:#f9ebe6; }
+.book-card__owner-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+.book-card__owner-actions form {
+    margin: 0;
+}
+.book-card__owner-btn {
+    min-height: 40px;
+    width: 100%;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--secondary-color);
+    background: #fff;
+    color: var(--secondary-color);
+    font-family: var(--font-family);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    text-decoration: none;
+}
+.book-card__owner-btn--delete {
+    border-color: #c96b67;
+    color: #b84d49;
+}
+.book-card__owner-btn:hover {
+    background: #f9ebe6;
+}
 
 /* ปุ่ม Add to Cart */
 .btn-add-cart {
@@ -248,7 +360,9 @@
     align-items: center;
     justify-content: center;
     gap: 7px;
-    transition: border-color 0.2s, color 0.2s;
+    transition:
+        border-color 0.2s,
+        color 0.2s;
 }
 .btn-digital-twin:hover {
     border-color: var(--primary-color);
@@ -298,8 +412,13 @@
 
 /* ---------- Responsive: ปุ่มการ์ดบน Mobile / iPad ---------- */
 @media (max-width: 900px) {
-    .book-card__actions { padding: 10px 12px 8px; gap: 6px; }
-    .book-card__owner-actions { gap: 6px; }
+    .book-card__actions {
+        padding: 10px 12px 8px;
+        gap: 6px;
+    }
+    .book-card__owner-actions {
+        gap: 6px;
+    }
     .book-card__owner-btn {
         min-height: 36px;
         font-size: 12px;
@@ -336,43 +455,81 @@
         height: 128px !important;
     }
     .book-card__badge {
-        top: 6px !important; left: 6px !important;
+        top: 6px !important;
+        left: 6px !important;
         font-size: 8.5px !important;
         padding: 2px 6px !important;
     }
     .book-card__wish {
-        top: 6px !important; right: 6px !important;
-        width: 26px !important; height: 26px !important;
-        min-width: 26px !important; max-width: 26px !important;
-        min-height: 26px !important; max-height: 26px !important;
+        top: 6px !important;
+        right: 6px !important;
+        width: 26px !important;
+        height: 26px !important;
+        min-width: 26px !important;
+        max-width: 26px !important;
+        min-height: 26px !important;
+        max-height: 26px !important;
         padding: 0 !important;
-        display: flex !important; align-items: center !important; justify-content: center !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
         border-radius: 50% !important;
         box-sizing: border-box !important;
     }
-    .book-card__wish svg { width: 12px !important; height: 12px !important; margin: 0 !important; }
-    
+    .book-card__wish svg {
+        width: 12px !important;
+        height: 12px !important;
+        margin: 0 !important;
+    }
+
     /* Info Zone */
-    .book-card__info { padding: 8px 10px 2px !important; }
-    .book-card__title { font-size: 12px !important; }
-    .book-card__price { font-size: 12px !important; }
-    .book-card__author { font-size: 10px !important; line-height: 1 !important; margin: 2px 0 0 !important; }
-    .book-card__source-tag { font-size: 8.5px !important; padding: 2px 5px !important; margin-bottom: 4px !important; }
-    .book-card__source-tag::before { width: 10px !important; height: 10px !important; font-size: 7px !important; flex: 0 0 10px !important; }
-    
+    .book-card__info {
+        padding: 8px 10px 2px !important;
+    }
+    .book-card__title {
+        font-size: 12px !important;
+    }
+    .book-card__price {
+        font-size: 12px !important;
+    }
+    .book-card__author {
+        font-size: 10px !important;
+        line-height: 1 !important;
+        margin: 2px 0 0 !important;
+    }
+    .book-card__source-tag {
+        font-size: 8.5px !important;
+        padding: 2px 5px !important;
+        margin-bottom: 4px !important;
+    }
+    .book-card__source-tag::before {
+        width: 10px !important;
+        height: 10px !important;
+        font-size: 7px !important;
+        flex: 0 0 10px !important;
+    }
+
     /* Actions Zone */
-    .book-card__actions { padding: 4px 10px 6px !important; gap: 4px !important; }
-    .btn-add-cart, .btn-exchange { 
-        padding: 4px 0 !important; 
-        font-size: 11px !important; 
-        min-height: 28px !important; 
+    .book-card__actions {
+        padding: 4px 10px 6px !important;
+        gap: 4px !important;
+    }
+    .btn-add-cart,
+    .btn-exchange {
+        padding: 4px 0 !important;
+        font-size: 11px !important;
+        min-height: 28px !important;
         line-height: 1 !important;
     }
-    .btn-add-cart svg, .btn-exchange svg { width: 13px !important; height: 13px !important; }
-    .btn-digital-twin { 
-        padding: 4px 0 !important; 
-        font-size: 10px !important; 
-        min-height: 26px !important; 
+    .btn-add-cart svg,
+    .btn-exchange svg {
+        width: 13px !important;
+        height: 13px !important;
+    }
+    .btn-digital-twin {
+        padding: 4px 0 !important;
+        font-size: 10px !important;
+        min-height: 26px !important;
         line-height: 1 !important;
     }
     .book-card__owner-btn {
@@ -382,10 +539,20 @@
         letter-spacing: -0.2px !important;
         white-space: nowrap !important;
     }
-    
+
     /* Footer Zone */
-    .book-card__footer { padding: 4px 10px 6px !important; gap: 2px !important; }
-    .book-card__footer-loc { font-size: 9px !important; }
-    .book-card__footer-loc svg { width: 9px !important; height: 9px !important; }
-    .book-card__label { font-size: 9px !important; }
+    .book-card__footer {
+        padding: 4px 10px 6px !important;
+        gap: 2px !important;
+    }
+    .book-card__footer-loc {
+        font-size: 9px !important;
+    }
+    .book-card__footer-loc svg {
+        width: 9px !important;
+        height: 9px !important;
+    }
+    .book-card__label {
+        font-size: 9px !important;
+    }
 }

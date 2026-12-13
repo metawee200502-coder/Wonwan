@@ -7,7 +7,6 @@
         <form method="POST">
             <input type="hidden" name="action"       value="edit_book_modal">
             <input type="hidden" name="edit_book_id" id="editBookId">
-
             <div class="modal-group">
                 <label>ราคาขาย (บาท)</label>
                 <input type="number" step="0.01" name="edit_price" id="editPrice" required min="0">
@@ -16,7 +15,6 @@
                 <label>จำนวนสต็อก</label>
                 <input type="number" name="edit_stock" id="editStock" required min="0">
             </div>
-
             <!-- แสดงเฉพาะมือสอง -->
             <div id="usedBookFields" class="modal-group-section" style="display:none;">
                 <div class="modal-group">
@@ -33,7 +31,6 @@
                     </select>
                 </div>
             </div>
-
             <div class="modal-group">
                 <label>สถานะ</label>
                 <select name="edit_status" id="editStatus">
@@ -43,7 +40,6 @@
                     <option value="draft">ร่างค้างไว้</option>
                 </select>
             </div>
-
             <div class="modal-footer">
                 <button type="button" class="btn-modal-cancel" onclick="closeEditModal()">ยกเลิก</button>
                 <button type="submit" class="btn-modal-save">บันทึกข้อมูล</button>

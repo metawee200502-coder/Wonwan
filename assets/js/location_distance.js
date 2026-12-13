@@ -16,7 +16,7 @@
 
     // ── ดึง ID จากการ์ด ─────────────────────────────────────────────────────
     function collectIds() {
-        const bookIds     = [];
+        const bookIds = [];
         const exchangeIds = [];
         document.querySelectorAll('[data-book-id]').forEach(el => {
             const id = parseInt(el.dataset.bookId, 10);
@@ -52,7 +52,7 @@
             if (!els.length) return;
 
             const province = info.province || '';
-            const label    = info.label   || '';
+            const label = info.label || '';
             if (!province && !label) return;
 
             let text = '';
@@ -104,9 +104,11 @@
 
                 const qs = buildParams(lat, lng, bookIds, exchangeIds);
                 fetch(`${API}?${qs}`)
-                    .then(r => r.ok ? r.json() : Promise.reject('http_error'))
+                    .then(r => (r.ok ? r.json() : Promise.reject('http_error')))
                     .then(data => injectDistances(data))
-                    .catch(() => { /* silent — province badges still show from PHP */ });
+                    .catch(() => {
+                        /* silent — province badges still show from PHP */
+                    });
             },
             function onError() {
                 /* ผู้ใช้ปฏิเสธ / error — แสดงแค่ชื่อจังหวัดจาก PHP ก็พอ */

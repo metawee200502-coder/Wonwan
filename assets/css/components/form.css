@@ -7,9 +7,20 @@
      <p class="ww-error">กรุณากรอกอีเมล</p>          (หรือใส่ .is-invalid ที่ .ww-field)
    </div>
    ========================================================== */
-.ww-field { display: flex; flex-direction: column; gap: var(--space-1); margin-bottom: var(--space-4); }
-.ww-label { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-dark); }
-.ww-required { color: var(--color-danger); }
+.ww-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin-bottom: var(--space-4);
+}
+.ww-label {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    color: var(--text-dark);
+}
+.ww-required {
+    color: var(--color-danger);
+}
 
 .ww-input,
 .ww-select,
@@ -23,37 +34,102 @@
     color: var(--text-dark);
     font-family: var(--font-family);
     font-size: var(--text-sm);
-    transition: border-color var(--transition), box-shadow var(--transition);
+    transition:
+        border-color var(--transition),
+        box-shadow var(--transition);
 }
-.ww-textarea { min-height: 96px; resize: vertical; line-height: 1.6; }
-.ww-select { appearance: none; padding-right: 36px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%238A7B74' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
+.ww-textarea {
+    min-height: 96px;
+    resize: vertical;
+    line-height: 1.6;
+}
+.ww-select {
+    appearance: none;
+    padding-right: 36px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%238A7B74' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+}
 .ww-input::placeholder,
-.ww-textarea::placeholder { color: var(--gray-400); }
+.ww-textarea::placeholder {
+    color: var(--gray-400);
+}
 .ww-input:focus,
 .ww-select:focus,
-.ww-textarea:focus { outline: none; border-color: var(--primary-color); box-shadow: var(--focus-ring); }
+.ww-textarea:focus {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: var(--focus-ring);
+}
 .ww-input:disabled,
 .ww-select:disabled,
-.ww-textarea:disabled { background: var(--gray-50); color: var(--text-muted); cursor: not-allowed; }
+.ww-textarea:disabled {
+    background: var(--gray-50);
+    color: var(--text-muted);
+    cursor: not-allowed;
+}
 
-.ww-help { margin: 0; font-size: var(--text-xs); color: var(--text-muted); }
-.ww-error { display: none; margin: 0; font-size: var(--text-xs); color: var(--color-danger); }
+.ww-help {
+    margin: 0;
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+}
+.ww-error {
+    display: none;
+    margin: 0;
+    font-size: var(--text-xs);
+    color: var(--color-danger);
+}
 .ww-field.is-invalid .ww-input,
 .ww-field.is-invalid .ww-select,
-.ww-field.is-invalid .ww-textarea { border-color: var(--color-danger); }
-.ww-field.is-invalid .ww-error { display: block; }
+.ww-field.is-invalid .ww-textarea {
+    border-color: var(--color-danger);
+}
+.ww-field.is-invalid .ww-error {
+    display: block;
+}
 
-.ww-check { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); cursor: pointer; }
-.ww-check input { width: 18px; height: 18px; accent-color: var(--primary-color); }
+.ww-check {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+    cursor: pointer;
+}
+.ww-check input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--primary-color);
+}
 
-.ww-form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
-.ww-form-actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-4); }
+.ww-form-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+}
+.ww-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    margin-top: var(--space-4);
+}
 
 @media (max-width: 768px) {
-    .ww-form-row { grid-template-columns: 1fr; gap: 0; }
+    .ww-form-row {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
 }
 @media (max-width: 480px) {
-    .ww-input, .ww-select, .ww-textarea { font-size: 16px; } /* กัน iPhone ซูมเข้าเมื่อแตะช่องกรอก */
-    .ww-form-actions { flex-direction: column-reverse; }
-    .ww-form-actions .ww-btn { width: 100%; }
+    .ww-input,
+    .ww-select,
+    .ww-textarea {
+        font-size: 16px;
+    } /* กัน iPhone ซูมเข้าเมื่อแตะช่องกรอก */
+    .ww-form-actions {
+        flex-direction: column-reverse;
+    }
+    .ww-form-actions .ww-btn {
+        width: 100%;
+    }
 }

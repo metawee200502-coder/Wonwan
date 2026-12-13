@@ -3,13 +3,13 @@ session_start();
 header('Content-Type: application/json');
 if (empty($_SESSION['user_id'])) {
     echo json_encode(['error' => 'Unauthorized']);
-    exit;
+    exit();
 }
 
 require_once __DIR__ . '/../config/config.php';
-$userId = (int)$_SESSION['user_id'];
+$userId = (int) $_SESSION['user_id'];
 
-$orderId = isset($_GET['order_id']) ? (int)$_GET['order_id'] : 0;
+$orderId = isset($_GET['order_id']) ? (int) $_GET['order_id'] : 0;
 $orderIds = isset($_GET['order_ids']) ? explode(',', $_GET['order_ids']) : [];
 
 if ($orderId > 0) {
@@ -19,11 +19,11 @@ if ($orderId > 0) {
     $status = $stmt->fetchColumn();
     if ($status === false) {
         echo json_encode(['error' => 'Order not found']);
-        exit;
+        exit();
     }
     echo json_encode(['status' => $status]);
-    exit;
-} else if (!empty($orderIds)) {
+    exit();
+} elseif (!empty($orderIds)) {
     // Check batch orders (comma separated)
     $orderIds = array_map('intval', $orderIds);
     $placeholders = implode(',', array_fill(0, count($orderIds), '?'));
@@ -31,7 +31,7 @@ if ($orderId > 0) {
     $params = array_merge($orderIds, [$userId]);
     $stmt->execute($params);
     $statuses = $stmt->fetchAll(PDO::FETCH_COLUMN);
-    
+
     // If all orders in batch are 'paid' (or anything other than pending)
     $isDone = true;
     foreach ($statuses as $s) {
@@ -40,9 +40,9 @@ if ($orderId > 0) {
             break;
         }
     }
-    
+
     echo json_encode(['status' => $isDone ? 'paid' : 'pending']);
-    exit;
+    exit();
 }
 
 echo json_encode(['error' => 'Invalid parameters']);

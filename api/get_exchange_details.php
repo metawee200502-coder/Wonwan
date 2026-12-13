@@ -6,14 +6,14 @@ header('Content-Type: application/json');
 
 if (empty($_SESSION['user_id'])) {
     echo json_encode(['success' => false, 'error' => 'Unauthorized']);
-    exit;
+    exit();
 }
-$userId = (int)$_SESSION['user_id'];
-$requestId = (int)($_GET['request_id'] ?? 0);
+$userId = (int) $_SESSION['user_id'];
+$requestId = (int) ($_GET['request_id'] ?? 0);
 
 if (!$requestId) {
     echo json_encode(['success' => false, 'error' => 'Missing request ID']);
-    exit;
+    exit();
 }
 
 // 1. Fetch Exchange Request
@@ -34,40 +34,40 @@ $req = $stmt->fetch(PDO::FETCH_ASSOC);
 
 if (!$req || ($req['requester_id'] != $userId && $req['owner_id'] != $userId)) {
     echo json_encode(['success' => false, 'error' => 'Not found or no permission']);
-    exit;
+    exit();
 }
 
 // Check if user is requester or owner
-$isRequester = ($req['requester_id'] == $userId);
+$isRequester = $req['requester_id'] == $userId;
 $partnerName = $isRequester ? $req['owner_name'] : $req['requester_name'];
 $myBook = $isRequester ? $req['offer_title'] : $req['target_title'];
 $partnerBook = $isRequester ? $req['target_title'] : $req['offer_title'];
 
 // 2. Fetch Financial Data (Orders)
-$orderNumber = "EXC-FEE-" . $requestId . "-" . $userId;
-$stmt = $pdo->prepare("SELECT * FROM orders WHERE order_number = ? LIMIT 1");
+$orderNumber = 'EXC-FEE-' . $requestId . '-' . $userId;
+$stmt = $pdo->prepare('SELECT * FROM orders WHERE order_number = ? LIMIT 1');
 $stmt->execute([$orderNumber]);
 $order = $stmt->fetch(PDO::FETCH_ASSOC);
 
 $financials = null;
 if ($order) {
     $financials = [
-        'subtotal' => (float)$order['subtotal'],
-        'fee' => (float)($order['gp_amount'] ?? 0),
+        'subtotal' => (float) $order['subtotal'],
+        'fee' => (float) ($order['gp_amount'] ?? 0),
         'payment_status' => $order['payment_status'],
         'refund_status' => null,
         'refund_amount' => null,
         'refund_date' => null,
         'order_date' => date('d M Y H:i', strtotime($order['created_at']))
     ];
-    
+
     // Fetch Refund from wallet_transactions
     $stmt = $pdo->prepare("SELECT * FROM wallet_transactions WHERE order_id = ? AND type = 'REFUND' LIMIT 1");
     $stmt->execute([$order['order_id']]);
     $refund = $stmt->fetch(PDO::FETCH_ASSOC);
     if ($refund) {
         $financials['refund_status'] = $refund['status'];
-        $financials['refund_amount'] = (float)$refund['amount'];
+        $financials['refund_amount'] = (float) $refund['amount'];
         $financials['refund_date'] = date('d M Y H:i', strtotime($refund['created_at']));
     }
 }
@@ -77,10 +77,12 @@ $logistics = [];
 if ($req['trade_option'] === 'admin_qc') {
     $logistics['my_tracking'] = $isRequester ? $req['requester_tracking_to_admin'] : $req['offer_tracking_to_admin'];
     $logistics['admin_tracking'] = $isRequester ? $req['admin_tracking_to_requester'] : $req['admin_tracking_to_offer'];
-} else if ($req['trade_option'] === 'direct_escrow') {
+} elseif ($req['trade_option'] === 'direct_escrow') {
     // For direct_escrow, they send to each other.
     $logistics['my_tracking'] = $isRequester ? $req['requester_tracking_to_admin'] : $req['offer_tracking_to_admin'];
-    $logistics['partner_tracking'] = $isRequester ? $req['offer_tracking_to_admin'] : $req['requester_tracking_to_admin'];
+    $logistics['partner_tracking'] = $isRequester
+        ? $req['offer_tracking_to_admin']
+        : $req['requester_tracking_to_admin'];
 }
 
 $logistics['meetup_date'] = $req['meetup_date'] ?? null;
@@ -101,8 +103,7 @@ $data = [
     'partner_book' => $partnerBook,
     'logistics' => $logistics,
     'financials' => $financials,
-    'has_qc' => ($req['trade_option'] === 'admin_qc' || $req['trade_option'] === 'direct_escrow')
+    'has_qc' => $req['trade_option'] === 'admin_qc' || $req['trade_option'] === 'direct_escrow'
 ];
 
 echo json_encode($data);
-

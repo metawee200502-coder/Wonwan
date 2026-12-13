@@ -23,36 +23,40 @@ use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 // ตรวจสอบสิทธิ์ Super Admin
-$userId = (int)($_SESSION['user_id'] ?? 0);
-$role   = $_SESSION['role'] ?? '';
+$userId = (int) ($_SESSION['user_id'] ?? 0);
+$role = $_SESSION['role'] ?? '';
 if (!$userId || $role !== 'super_admin') {
     ob_end_clean();
     http_response_code(403);
     exit('Forbidden: Super Admin only');
 }
 
-$type          = $_GET['type'] ?? 'orders';
-$selectedYear  = isset($_GET['year']) && $_GET['year'] !== '' ? (int)$_GET['year'] : (int)date('Y');
-$selectedMonth = isset($_GET['month']) && $_GET['month'] !== '' ? (int)$_GET['month'] : null;
-$dateLabel     = date('Ymd_His');
+$type = $_GET['type'] ?? 'orders';
+$selectedYear = isset($_GET['year']) && $_GET['year'] !== '' ? (int) $_GET['year'] : (int) date('Y');
+$selectedMonth = isset($_GET['month']) && $_GET['month'] !== '' ? (int) $_GET['month'] : null;
+$dateLabel = date('Ymd_His');
 
 $thaiMonths = [
-    1 => 'มกราคม', 2 => 'กุมภาพันธ์', 3 => 'มีนาคม', 4 => 'เมษายน',
-    5 => 'พฤษภาคม', 6 => 'มิถุนายน', 7 => 'กรกฎาคม', 8 => 'สิงหาคม',
-    9 => 'กันยายน', 10 => 'ตุลาคม', 11 => 'พฤศจิกายน', 12 => 'ธันวาคม'
+    1 => 'มกราคม',
+    2 => 'กุมภาพันธ์',
+    3 => 'มีนาคม',
+    4 => 'เมษายน',
+    5 => 'พฤษภาคม',
+    6 => 'มิถุนายน',
+    7 => 'กรกฎาคม',
+    8 => 'สิงหาคม',
+    9 => 'กันยายน',
+    10 => 'ตุลาคม',
+    11 => 'พฤศจิกายน',
+    12 => 'ธันวาคม'
 ];
-$periodLabel = "ปี {$selectedYear}" . ($selectedMonth ? " (เดือน {$thaiMonths[$selectedMonth]})" : " (ตลอดทั้งปี)");
+$periodLabel = "ปี {$selectedYear}" . ($selectedMonth ? " (เดือน {$thaiMonths[$selectedMonth]})" : ' (ตลอดทั้งปี)');
 
 /**
  * จัดรูปแบบ Worksheet ให้สวยงามระดับมืออาชีพ (มาตรฐานเดียวกับหน้าร้านค้า)
  */
-function buildStyledWorksheet(
-    Worksheet $sheet,
-    string $title,
-    string $subtitle,
-    array $rows,
-    array $sumCols = []
-): void {
+function buildStyledWorksheet(Worksheet $sheet, string $title, string $subtitle, array $rows, array $sumCols = []): void
+{
     $sheet->setShowGridLines(true);
 
     if (empty($rows)) {
@@ -65,8 +69,8 @@ function buildStyledWorksheet(
         return;
     }
 
-    $headers       = array_keys($rows[0]);
-    $totalCols     = count($headers);
+    $headers = array_keys($rows[0]);
+    $totalCols = count($headers);
     $lastColLetter = Coordinate::stringFromColumnIndex($totalCols);
 
     // ── Row 1: Title Banner ──────────────────────────────────────────────────
@@ -74,7 +78,12 @@ function buildStyledWorksheet(
     $sheet->setCellValue('A1', '🌿  ' . $title);
     $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(13)->getColor()->setRGB('FFFFFF');
     $sheet->getStyle('A1')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('1E3A34'); // Wanawan Admin Dark Forest
-    $sheet->getStyle('A1')->getAlignment()->setVertical(Alignment::VERTICAL_CENTER)->setHorizontal(Alignment::HORIZONTAL_LEFT)->setIndent(1);
+    $sheet
+        ->getStyle('A1')
+        ->getAlignment()
+        ->setVertical(Alignment::VERTICAL_CENTER)
+        ->setHorizontal(Alignment::HORIZONTAL_LEFT)
+        ->setIndent(1);
     $sheet->getRowDimension(1)->setRowHeight(36);
 
     // ── Row 2: Subtitle / Metadata ──────────────────────────────────────────
@@ -101,7 +110,11 @@ function buildStyledWorksheet(
         $style = $sheet->getStyle($cellCoord);
         $style->getFont()->setBold(true)->setSize(10)->getColor()->setRGB('FFFFFF');
         $style->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('23584F'); // Forest Green Admin Header
-        $style->getAlignment()->setVertical(Alignment::VERTICAL_CENTER)->setHorizontal(Alignment::HORIZONTAL_CENTER)->setWrapText(false);
+        $style
+            ->getAlignment()
+            ->setVertical(Alignment::VERTICAL_CENTER)
+            ->setHorizontal(Alignment::HORIZONTAL_CENTER)
+            ->setWrapText(false);
     }
 
     // ── Data Rows (Row 5 เป็นต้นไป) ─────────────────────────────────────────
@@ -110,14 +123,14 @@ function buildStyledWorksheet(
         'borders' => [
             'allBorders' => [
                 'borderStyle' => Border::BORDER_THIN,
-                'color' => ['rgb' => 'E2E8F0'],
-            ],
-        ],
+                'color' => ['rgb' => 'E2E8F0']
+            ]
+        ]
     ];
 
     foreach ($rows as $row) {
         $sheet->getRowDimension($currentRow)->setRowHeight(22);
-        $isOdd = ($currentRow % 2 !== 0);
+        $isOdd = $currentRow % 2 !== 0;
         $rowBgColor = $isOdd ? 'F8FAFC' : 'FFFFFF';
 
         $colIdx = 1;
@@ -131,7 +144,7 @@ function buildStyledWorksheet(
             $cellStyle->getAlignment()->setVertical(Alignment::VERTICAL_CENTER);
 
             $lowerCol = mb_strtolower($colName);
-            $valStr   = (string)$val;
+            $valStr = (string) $val;
 
             // 1) สถานะ (Status Badges)
             if (str_contains($lowerCol, 'สถานะ')) {
@@ -139,17 +152,50 @@ function buildStyledWorksheet(
                 $cellStyle->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
                 // เขียว: ชำระแล้ว / จัดส่งแล้ว / ส่งถึงแล้ว / วางขาย / อนุมัติแล้ว
-                if (in_array($valStr, ['ชำระแล้ว', 'จัดส่งแล้ว', 'ส่งถึงแล้ว', 'วางขาย', 'อนุมัติแล้ว', 'paid', 'delivered', 'available', 'approved'], true)) {
+                if (
+                    in_array(
+                        $valStr,
+                        [
+                            'ชำระแล้ว',
+                            'จัดส่งแล้ว',
+                            'ส่งถึงแล้ว',
+                            'วางขาย',
+                            'อนุมัติแล้ว',
+                            'paid',
+                            'delivered',
+                            'available',
+                            'approved'
+                        ],
+                        true
+                    )
+                ) {
                     $cellStyle->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('DCFCE7');
                     $cellStyle->getFont()->setBold(true)->getColor()->setRGB('15803D');
                 }
                 // แดง: ยกเลิก / ปฏิเสธ / หมด / คืนเงินแล้ว
-                elseif (in_array($valStr, ['ยกเลิก', 'ปฏิเสธ', 'หมด', 'คืนเงินแล้ว', 'cancelled', 'rejected', 'sold_out'], true)) {
+                elseif (
+                    in_array($valStr, ['ยกเลิก', 'ปฏิเสธ', 'หมด', 'คืนเงินแล้ว', 'cancelled', 'rejected', 'sold_out'], true)
+                ) {
                     $cellStyle->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('FEE2E2');
                     $cellStyle->getFont()->setBold(true)->getColor()->setRGB('B91C1C');
                 }
                 // ส้ม/เหลือง: รอชำระ / รอตรวจสอบสลิป / รอตรวจสอบ / รอเตรียม / กำลังเตรียม
-                elseif (in_array($valStr, ['รอชำระ', 'รอตรวจสอบสลิป', 'รอตรวจสอบ', 'รอเตรียม', 'กำลังเตรียม', 'pending', 'reviewing', 'packing'], true)) {
+                elseif (
+                    in_array(
+                        $valStr,
+                        [
+                            'รอชำระ',
+                            'รอตรวจสอบสลิป',
+                            'รอตรวจสอบ',
+                            'รอเตรียม',
+                            'กำลังเตรียม',
+                            'pending',
+                            'reviewing',
+                            'packing'
+                        ],
+                        true
+                    )
+                ) {
                     $cellStyle->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('FEF3C7');
                     $cellStyle->getFont()->setBold(true)->getColor()->setRGB('B45309');
                 }
@@ -160,21 +206,40 @@ function buildStyledWorksheet(
                 }
             }
             // 2) ตัวเลขการเงิน (บาท / ราคา / ยอด / รายได้ / gp / ส่วนแบ่ง / ค่าจัดส่ง)
-            elseif (str_contains($lowerCol, 'บาท') || str_contains($lowerCol, 'ราคา') || str_contains($lowerCol, 'ยอด') || str_contains($lowerCol, 'รายได้') || str_contains($lowerCol, 'gp') || str_contains($lowerCol, 'ค่าจัดส่ง')) {
-                $numVal = is_numeric($val) ? (float)$val : 0.0;
+            elseif (
+                str_contains($lowerCol, 'บาท') ||
+                str_contains($lowerCol, 'ราคา') ||
+                str_contains($lowerCol, 'ยอด') ||
+                str_contains($lowerCol, 'รายได้') ||
+                str_contains($lowerCol, 'gp') ||
+                str_contains($lowerCol, 'ค่าจัดส่ง')
+            ) {
+                $numVal = is_numeric($val) ? (float) $val : 0.0;
                 $sheet->setCellValueExplicit($cellCoord, $numVal, DataType::TYPE_NUMERIC);
                 $cellStyle->getNumberFormat()->setFormatCode('#,##0.00');
                 $cellStyle->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
             }
             // 3) ตัวเลขจำนวนนับ (ออเดอร์, เล่ม, สต็อก, จำนวน, ครั้ง, อันดับ)
-            elseif (str_contains($lowerCol, 'จำนวน') || str_contains($lowerCol, 'สต็อก') || str_contains($lowerCol, 'เล่ม') || str_contains($lowerCol, 'ครั้ง') || str_contains($lowerCol, 'อันดับ')) {
-                $intVal = is_numeric($val) ? (int)$val : 0;
+            elseif (
+                str_contains($lowerCol, 'จำนวน') ||
+                str_contains($lowerCol, 'สต็อก') ||
+                str_contains($lowerCol, 'เล่ม') ||
+                str_contains($lowerCol, 'ครั้ง') ||
+                str_contains($lowerCol, 'อันดับ')
+            ) {
+                $intVal = is_numeric($val) ? (int) $val : 0;
                 $sheet->setCellValueExplicit($cellCoord, $intVal, DataType::TYPE_NUMERIC);
                 $cellStyle->getNumberFormat()->setFormatCode('#,##0');
                 $cellStyle->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
             }
             // 4) เลขคำสั่งซื้อ / รหัส / พัสดุ / เลขบัญชี (ต้องเป็น Text เพื่อไม่ให้กลายเป็น E+12)
-            elseif (str_contains($lowerCol, 'เลข') || str_contains($lowerCol, 'รหัส') || str_contains($lowerCol, 'พัสดุ') || str_contains($lowerCol, 'บัญชี') || str_contains($lowerCol, 'order_number')) {
+            elseif (
+                str_contains($lowerCol, 'เลข') ||
+                str_contains($lowerCol, 'รหัส') ||
+                str_contains($lowerCol, 'พัสดุ') ||
+                str_contains($lowerCol, 'บัญชี') ||
+                str_contains($lowerCol, 'order_number')
+            ) {
                 $sheet->setCellValueExplicit($cellCoord, $valStr, DataType::TYPE_STRING);
                 $cellStyle->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
             }
@@ -201,8 +266,17 @@ function buildStyledWorksheet(
     if (!empty($sumCols)) {
         $sheet->getRowDimension($currentRow)->setRowHeight(25);
         $sheet->setCellValue("A{$currentRow}", 'รวมทั้งหมด');
-        $sheet->getStyle("A{$currentRow}")->getFont()->setBold(true)->getColor()->setRGB('1E293B');
-        $sheet->getStyle("A{$currentRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER)->setVertical(Alignment::VERTICAL_CENTER);
+        $sheet
+            ->getStyle("A{$currentRow}")
+            ->getFont()
+            ->setBold(true)
+            ->getColor()
+            ->setRGB('1E293B');
+        $sheet
+            ->getStyle("A{$currentRow}")
+            ->getAlignment()
+            ->setHorizontal(Alignment::HORIZONTAL_CENTER)
+            ->setVertical(Alignment::VERTICAL_CENTER);
 
         foreach ($headers as $idx => $hName) {
             $colLetter = Coordinate::stringFromColumnIndex($idx + 1);
@@ -215,11 +289,16 @@ function buildStyledWorksheet(
 
             if (in_array($hName, $sumCols, true)) {
                 $startData = 5;
-                $endData   = $currentRow - 1;
+                $endData = $currentRow - 1;
                 $sheet->setCellValue($cellCoord, "=SUM({$colLetter}{$startData}:{$colLetter}{$endData})");
                 $cellStyle->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
 
-                if (str_contains(mb_strtolower($hName), 'บาท') || str_contains(mb_strtolower($hName), 'ยอด') || str_contains(mb_strtolower($hName), 'รายได้') || str_contains(mb_strtolower($hName), 'ราคา')) {
+                if (
+                    str_contains(mb_strtolower($hName), 'บาท') ||
+                    str_contains(mb_strtolower($hName), 'ยอด') ||
+                    str_contains(mb_strtolower($hName), 'รายได้') ||
+                    str_contains(mb_strtolower($hName), 'ราคา')
+                ) {
                     $cellStyle->getNumberFormat()->setFormatCode('#,##0.00');
                 } else {
                     $cellStyle->getNumberFormat()->setFormatCode('#,##0');
@@ -231,8 +310,8 @@ function buildStyledWorksheet(
             'borders' => [
                 'top' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => '94A3B8']],
                 'bottom' => ['borderStyle' => Border::BORDER_DOUBLE, 'color' => ['rgb' => '475569']],
-                'allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => 'CBD5E1']],
-            ],
+                'allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => 'CBD5E1']]
+            ]
         ];
         $sheet->getStyle("A{$currentRow}:{$lastColLetter}{$currentRow}")->applyFromArray($summaryBorders);
     }
@@ -260,22 +339,22 @@ function sendXlsx(Spreadsheet $spreadsheet, string $filename): void
 
     $writer = new Xlsx($spreadsheet);
     $writer->save('php://output');
-    exit;
+    exit();
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 1. ส่งออกประวัติคำสั่งซื้อทั้งระบบ (Orders Export)
 // ─────────────────────────────────────────────────────────────────────────────
 if ($type === 'orders') {
-    $whereSql = "WHERE 1=1";
+    $whereSql = 'WHERE 1=1';
     $params = [];
 
     if ($selectedYear) {
-        $whereSql .= " AND YEAR(o.created_at) = ?";
+        $whereSql .= ' AND YEAR(o.created_at) = ?';
         $params[] = $selectedYear;
     }
     if ($selectedMonth) {
-        $whereSql .= " AND MONTH(o.created_at) = ?";
+        $whereSql .= ' AND MONTH(o.created_at) = ?';
         $params[] = $selectedMonth;
     }
 
@@ -388,7 +467,7 @@ if ($type === 'stock') {
     buildStyledWorksheet(
         $sheet,
         'รายงานรายการสินค้าและสต็อกคงเหลือทั้งระบบ (Platform Inventory Stock)',
-        "ผู้จัดทำ: Super Admin  ·  สถานะปัจจุบัน  ·  วันที่ออกรายงาน: " . date('d/m/Y H:i'),
+        'ผู้จัดทำ: Super Admin  ·  สถานะปัจจุบัน  ·  วันที่ออกรายงาน: ' . date('d/m/Y H:i'),
         $rows,
         ['สต็อกคงเหลือ (เล่ม)']
     );
@@ -400,7 +479,7 @@ if ($type === 'stock') {
 // 3. ส่งออกสรุปยอดขายและค่าธรรมเนียม GP ระบบ (Platform Revenue & Sales Summary)
 // ─────────────────────────────────────────────────────────────────────────────
 if ($type === 'summary') {
-    $year = $selectedYear ?: (int)date('Y');
+    $year = $selectedYear ?: (int) date('Y');
 
     // ส่วนที่ 1: สรุปภาพรวมรายเดือน
     $stmtMonthly = $pdo->prepare("
@@ -474,9 +553,15 @@ if ($type === 'summary') {
     buildStyledWorksheet(
         $sheet1,
         "รายงานสรุปภาพรวมรายได้แพลตฟอร์ม ปี {$year}",
-        "ผู้จัดทำ: Super Admin  ·  วันที่ออกรายงาน: " . date('d/m/Y H:i'),
+        'ผู้จัดทำ: Super Admin  ·  วันที่ออกรายงาน: ' . date('d/m/Y H:i'),
         $monthlyRows,
-        ['จำนวนคำสั่งซื้อ', 'จำนวนเล่มที่ขาย (เล่ม)', 'ยอดขายรวมทั้งเว็บ (บาท)', 'ส่วนแบ่งค่าธรรมเนียม GP แพลตฟอร์ม (บาท)', 'ยอดเงินโอนร้านค้า/ผู้ขาย (บาท)']
+        [
+            'จำนวนคำสั่งซื้อ',
+            'จำนวนเล่มที่ขาย (เล่ม)',
+            'ยอดขายรวมทั้งเว็บ (บาท)',
+            'ส่วนแบ่งค่าธรรมเนียม GP แพลตฟอร์ม (บาท)',
+            'ยอดเงินโอนร้านค้า/ผู้ขาย (บาท)'
+        ]
     );
 
     // Sheet 2: แยกตามร้านค้า
@@ -485,7 +570,7 @@ if ($type === 'summary') {
     buildStyledWorksheet(
         $sheet2,
         "สรุปยอดขายและค่า GP แยกตามร้านค้า ปี {$year}",
-        "ผู้จัดทำ: Super Admin  ·  วันที่ออกรายงาน: " . date('d/m/Y H:i'),
+        'ผู้จัดทำ: Super Admin  ·  วันที่ออกรายงาน: ' . date('d/m/Y H:i'),
         $sellerRows,
         ['จำนวนคำสั่งซื้อ', 'จำนวนเล่มที่ขายได้ (เล่ม)', 'ยอดขายรวม (บาท)', 'ค่า GP ระบบ (บาท)', 'ยอดโอนร้านค้าสุทธิ (บาท)']
     );
@@ -498,10 +583,10 @@ if ($type === 'summary') {
 // 4. ส่งออกอันดับร้านค้าและหนังสือขายดี (Leaderboard & Bestsellers Export)
 // ─────────────────────────────────────────────────────────────────────────────
 if ($type === 'leaderboard') {
-    $orderWhere = "YEAR(o.paid_at) = ?";
+    $orderWhere = 'YEAR(o.paid_at) = ?';
     $orderParams = [$selectedYear];
     if ($selectedMonth) {
-        $orderWhere .= " AND MONTH(o.paid_at) = ?";
+        $orderWhere .= ' AND MONTH(o.paid_at) = ?';
         $orderParams[] = $selectedMonth;
     }
 
@@ -581,7 +666,7 @@ if ($type === 'leaderboard') {
     buildStyledWorksheet(
         $sheet1,
         "รายงานจัดอันดับร้านค้าและสำนักพิมพ์ขายดี ({$periodLabel})",
-        "ผู้จัดทำ: Super Admin  ·  วันที่ออกรายงาน: " . date('d/m/Y H:i'),
+        'ผู้จัดทำ: Super Admin  ·  วันที่ออกรายงาน: ' . date('d/m/Y H:i'),
         $topSellersRows,
         ['จำนวนคำสั่งซื้อ', 'จำนวนเล่มที่ขาย (เล่ม)', 'ยอดขายรวม (บาท)']
     );
@@ -592,7 +677,7 @@ if ($type === 'leaderboard') {
     buildStyledWorksheet(
         $sheet2,
         "รายงานจัดอันดับหนังสือขายดี ({$periodLabel})",
-        "ผู้จัดทำ: Super Admin  ·  วันที่ออกรายงาน: " . date('d/m/Y H:i'),
+        'ผู้จัดทำ: Super Admin  ·  วันที่ออกรายงาน: ' . date('d/m/Y H:i'),
         $topBooksRows,
         ['จำนวนเล่มที่ขายได้ (เล่ม)', 'ยอดขายรวม (บาท)']
     );
@@ -659,7 +744,7 @@ if ($type === 'sellers') {
     buildStyledWorksheet(
         $sheet,
         'ทะเบียนร้านค้าและสำนักพิมพ์บนแพลตฟอร์ม (Registered Merchants)',
-        "ผู้จัดทำ: Super Admin  ·  สถานะปัจจุบัน  ·  วันที่ออกรายงาน: " . date('d/m/Y H:i'),
+        'ผู้จัดทำ: Super Admin  ·  สถานะปัจจุบัน  ·  วันที่ออกรายงาน: ' . date('d/m/Y H:i'),
         $rows
     );
 
@@ -673,11 +758,11 @@ if ($type === 'gp_revenue' || $type === 'revenue') {
     $whereSql = "WHERE o.shipping_status = 'delivered' AND o.gp_amount > 0";
     $params = [];
     if ($selectedYear) {
-        $whereSql .= " AND YEAR(COALESCE(o.delivered_at, o.created_at)) = ?";
+        $whereSql .= ' AND YEAR(COALESCE(o.delivered_at, o.created_at)) = ?';
         $params[] = $selectedYear;
     }
     if ($selectedMonth) {
-        $whereSql .= " AND MONTH(COALESCE(o.delivered_at, o.created_at)) = ?";
+        $whereSql .= ' AND MONTH(COALESCE(o.delivered_at, o.created_at)) = ?';
         $params[] = $selectedMonth;
     }
 
@@ -763,7 +848,7 @@ if ($type === 'withdrawals' || $type === 'withdraw') {
             'ธนาคารปลายทาง' => $bInfo['bank_name'] ?? '-',
             'เลขที่บัญชี' => $bInfo['account_number'] ?? '-',
             'ชื่อบัญชี' => $bInfo['account_name'] ?? '-',
-            'จำนวนเงินที่ถอน (บาท)' => (float)$r['จำนวนเงินที่ถอน (บาท)'],
+            'จำนวนเงินที่ถอน (บาท)' => (float) $r['จำนวนเงินที่ถอน (บาท)'],
             'สถานะ' => $r['สถานะ']
         ];
     }
@@ -775,7 +860,7 @@ if ($type === 'withdrawals' || $type === 'withdraw') {
     buildStyledWorksheet(
         $sheet,
         'รายงานประวัติการถอนเงินของระบบ (System Withdrawals Statement)',
-        "ผู้จัดทำ: Super Admin  ·  วันที่ออกรายงาน: " . date('d/m/Y H:i'),
+        'ผู้จัดทำ: Super Admin  ·  วันที่ออกรายงาน: ' . date('d/m/Y H:i'),
         $rows,
         ['จำนวนเงินที่ถอน (บาท)']
     );
@@ -787,7 +872,7 @@ if ($type === 'withdrawals' || $type === 'withdraw') {
 // 8. ส่งออก Statement สรุปภาพรวมรายได้และถอนเงินครบวงจร (Revenue Statement - Multi Sheets)
 // ─────────────────────────────────────────────────────────────────────────────
 if ($type === 'revenue_statement') {
-    $year = $selectedYear ?: (int)date('Y');
+    $year = $selectedYear ?: (int) date('Y');
 
     // Sheet 1: รายการคำสั่งซื้อที่คิดค่า GP
     $stmtGP = $pdo->prepare("
@@ -840,7 +925,7 @@ if ($type === 'revenue_statement') {
             'ธนาคารปลายทาง' => $bInfo['bank_name'] ?? '-',
             'เลขที่บัญชี' => $bInfo['account_number'] ?? '-',
             'ชื่อบัญชี' => $bInfo['account_name'] ?? '-',
-            'จำนวนเงินที่ถอน (บาท)' => (float)$r['จำนวนเงินที่ถอน (บาท)'],
+            'จำนวนเงินที่ถอน (บาท)' => (float) $r['จำนวนเงินที่ถอน (บาท)'],
             'สถานะ' => $r['สถานะ']
         ];
     }
@@ -853,7 +938,7 @@ if ($type === 'revenue_statement') {
     buildStyledWorksheet(
         $sheet1,
         "รายงานประวัติรายได้ค่าธรรมเนียม GP ปี {$year}",
-        "ผู้จัดทำ: Super Admin  ·  วันที่ออกรายงาน: " . date('d/m/Y H:i'),
+        'ผู้จัดทำ: Super Admin  ·  วันที่ออกรายงาน: ' . date('d/m/Y H:i'),
         $gpRows,
         ['ยอดรวมคำสั่งซื้อ (บาท)', 'รายได้ระบบ (GP) (บาท)']
     );
@@ -864,7 +949,7 @@ if ($type === 'revenue_statement') {
     buildStyledWorksheet(
         $sheet2,
         "ประวัติการถอนเงินของระบบ ปี {$year}",
-        "ผู้จัดทำ: Super Admin  ·  วันที่ออกรายงาน: " . date('d/m/Y H:i'),
+        'ผู้จัดทำ: Super Admin  ·  วันที่ออกรายงาน: ' . date('d/m/Y H:i'),
         $withRows,
         ['จำนวนเงินที่ถอน (บาท)']
     );

@@ -11,11 +11,21 @@ if (!$id) {
     exit('ไม่พบรายการหนังสือ');
 }
 
-function bookImageUrl(?string $value): ?string { $url = wanawanImageUrl($value, '', 'books'); return $url === '' ? null : $url; }
-function reviewerImageUrl(?string $value): ?string { $url = wanawanImageUrl($value, '', ''); return $url === '' ? null : $url; }
+function bookImageUrl(?string $value): ?string
+{
+    $url = wanawanImageUrl($value, '', 'books');
+    return $url === '' ? null : $url;
+}
+function reviewerImageUrl(?string $value): ?string
+{
+    $url = wanawanImageUrl($value, '', '');
+    return $url === '' ? null : $url;
+}
 
 if ($source === 'exchange') {
-    $stmt = $pdo->prepare('SELECT e.*, u.display_name AS seller_name, u.email AS seller_email, u.latitude, u.longitude FROM exchanges e LEFT JOIN users u ON u.user_id = e.owner_id WHERE e.exchange_id = ?');
+    $stmt = $pdo->prepare(
+        'SELECT e.*, u.display_name AS seller_name, u.email AS seller_email, u.latitude, u.longitude FROM exchanges e LEFT JOIN users u ON u.user_id = e.owner_id WHERE e.exchange_id = ?'
+    );
     $stmt->execute([$id]);
     $item = $stmt->fetch(PDO::FETCH_ASSOC);
     $isExchange = true;
@@ -26,11 +36,17 @@ if ($source === 'exchange') {
     $isExchange = false;
     if ($item) {
         if ($item['seller_type'] === 'publisher') {
-            $sellerStmt = $pdo->prepare('SELECT company_name AS seller_name, description AS seller_description, profile_image, status AS seller_status, NULL as latitude, NULL as longitude FROM publishers WHERE publisher_id = ?');
+            $sellerStmt = $pdo->prepare(
+                'SELECT company_name AS seller_name, description AS seller_description, profile_image, status AS seller_status, NULL as latitude, NULL as longitude FROM publishers WHERE publisher_id = ?'
+            );
         } elseif ($item['seller_type'] === 'shop') {
-            $sellerStmt = $pdo->prepare('SELECT shop_name AS seller_name, description AS seller_description, profile_image, status AS seller_status, latitude, longitude FROM shops WHERE shop_id = ?');
+            $sellerStmt = $pdo->prepare(
+                'SELECT shop_name AS seller_name, description AS seller_description, profile_image, status AS seller_status, latitude, longitude FROM shops WHERE shop_id = ?'
+            );
         } else {
-            $sellerStmt = $pdo->prepare('SELECT COALESCE(NULLIF(display_name,\'\'),email) AS seller_name, bio AS seller_description, profile_image, latitude, longitude FROM users WHERE user_id = ?');
+            $sellerStmt = $pdo->prepare(
+                'SELECT COALESCE(NULLIF(display_name,\'\'),email) AS seller_name, bio AS seller_description, profile_image, latitude, longitude FROM users WHERE user_id = ?'
+            );
         }
         $sellerStmt->execute([$item['seller_id']]);
         $item = array_merge($item, $sellerStmt->fetch(PDO::FETCH_ASSOC) ?: []);
@@ -42,125 +58,195 @@ if (!$item) {
     exit('ไม่พบรายการหนังสือนี้ หรือรายการถูกปิดแล้ว');
 }
 
-$buyerLat = (float)($_COOKIE['buyer_lat'] ?? 0);
-$buyerLng = (float)($_COOKIE['buyer_lng'] ?? 0);
-if(empty($buyerLat) && !empty($_SESSION['user_id'])){
-    $userLoc=$pdo->prepare('SELECT latitude,longitude FROM users WHERE user_id=?');$userLoc->execute([$_SESSION['user_id']]);$u=$userLoc->fetch(PDO::FETCH_ASSOC);
-    if($u&&$u['latitude']){$buyerLat=(float)$u['latitude'];$buyerLng=(float)$u['longitude'];}
+$buyerLat = (float) ($_COOKIE['buyer_lat'] ?? 0);
+$buyerLng = (float) ($_COOKIE['buyer_lng'] ?? 0);
+if (empty($buyerLat) && !empty($_SESSION['user_id'])) {
+    $userLoc = $pdo->prepare('SELECT latitude,longitude FROM users WHERE user_id=?');
+    $userLoc->execute([$_SESSION['user_id']]);
+    $u = $userLoc->fetch(PDO::FETCH_ASSOC);
+    if ($u && $u['latitude']) {
+        $buyerLat = (float) $u['latitude'];
+        $buyerLng = (float) $u['longitude'];
+    }
 }
-$bookLat = (float)($isExchange ? ($item['owner_lat'] ?? $item['latitude'] ?? 0) : ($item['seller_lat'] ?? $item['latitude'] ?? 0));
-$bookLng = (float)($isExchange ? ($item['owner_lng'] ?? $item['longitude'] ?? 0) : ($item['seller_lng'] ?? $item['longitude'] ?? 0));
+$bookLat = (float) ($isExchange
+    ? $item['owner_lat'] ?? ($item['latitude'] ?? 0)
+    : $item['seller_lat'] ?? ($item['latitude'] ?? 0));
+$bookLng = (float) ($isExchange
+    ? $item['owner_lng'] ?? ($item['longitude'] ?? 0)
+    : $item['seller_lng'] ?? ($item['longitude'] ?? 0));
 
 $distance = null;
 if ($buyerLat != 0 && $buyerLng != 0 && $bookLat != 0 && $bookLng != 0) {
-    $lat1 = deg2rad($buyerLat); $lng1 = deg2rad($buyerLng);
-    $lat2 = deg2rad($bookLat); $lng2 = deg2rad($bookLng);
-    $distance = 6371 * acos(cos($lat1)*cos($lat2)*cos($lng2-$lng1)+sin($lat1)*sin($lat2));
+    $lat1 = deg2rad($buyerLat);
+    $lng1 = deg2rad($buyerLng);
+    $lat2 = deg2rad($bookLat);
+    $lng2 = deg2rad($bookLng);
+    $distance = 6371 * acos(cos($lat1) * cos($lat2) * cos($lng2 - $lng1) + sin($lat1) * sin($lat2));
 }
 
-function distanceLabelPHP(float $km): string {
-    if ($km < 1) return round($km * 1000) . ' ม.';
-    if ($km < 10) return number_format($km, 1) . ' กม.';
+function distanceLabelPHP(float $km): string
+{
+    if ($km < 1) {
+        return round($km * 1000) . ' ม.';
+    }
+    if ($km < 10) {
+        return number_format($km, 1) . ' กม.';
+    }
     return number_format(round($km)) . ' กม.';
 }
 
 $title = $item['title'];
-$images = array_values(array_filter([
-    bookImageUrl($item['image_cover'] ?? null),
-    bookImageUrl($item['image_back'] ?? null),
-    bookImageUrl($item['image_inside'] ?? null),
-    bookImageUrl($item['image_edge'] ?? null),
-]));
+$images = array_values(
+    array_filter([
+        bookImageUrl($item['image_cover'] ?? null),
+        bookImageUrl($item['image_back'] ?? null),
+        bookImageUrl($item['image_inside'] ?? null),
+        bookImageUrl($item['image_edge'] ?? null)
+    ])
+);
 $cover = $images[0] ?? null;
 $sellerName = $item['seller_name'] ?? ($isExchange ? 'สมาชิกวนวรรณ' : 'ผู้ขายวนวรรณ');
 $conditionLabels = ['new' => 'มือหนึ่ง', 'good' => 'สภาพดี', 'fair' => 'สภาพพอใช้', 'old' => 'หนังสือเก่า'];
 
 // ── BookPodcaster Data ─────────────────────────────────────────────────────
 $podcastSynopsis = $isExchange ? trim($item['story_reason'] ?? '') : trim($item['synopsis'] ?? '');
-if (empty($podcastSynopsis)) { $podcastSynopsis = 'A book available on Wanawan book exchange platform.'; }
-$dnaParts = array_filter([ !$isExchange ? ($item['mood'] ?? null) : null, $item['category'] ?? null, !$isExchange ? (($item['format'] ?? null) ? $item['format'] . ' format' : null) : null ]);
+if (empty($podcastSynopsis)) {
+    $podcastSynopsis = 'A book available on Wanawan book exchange platform.';
+}
+$dnaParts = array_filter([
+    !$isExchange ? $item['mood'] ?? null : null,
+    $item['category'] ?? null,
+    !$isExchange ? ($item['format'] ?? null ? $item['format'] . ' format' : null) : null
+]);
 $podcastBookDNA = !empty($dnaParts) ? implode(', ', $dnaParts) : (!$isExchange ? 'book' : 'exchange book');
 $flags = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT;
-$podcastJsonBlock = json_encode([ 'title' => (string)($item['title'] ?? ''), 'synopsis' => $podcastSynopsis, 'dna' => $podcastBookDNA, 'cover' => (string)($cover ?? '') ], $flags);
+$podcastJsonBlock = json_encode(
+    [
+        'title' => (string) ($item['title'] ?? ''),
+        'synopsis' => $podcastSynopsis,
+        'dna' => $podcastBookDNA,
+        'cover' => (string) ($cover ?? '')
+    ],
+    $flags
+);
 
 // ตรวจสอบว่าผู้ใช้ที่ล็อกอินเป็นเจ้าของโพสต์หรือไม่
-$currentUserId = (int)($_SESSION['user_id'] ?? 0);
+$currentUserId = (int) ($_SESSION['user_id'] ?? 0);
 $isOwner = false;
 if ($currentUserId > 0) {
     if ($isExchange) {
-        $isOwner = $currentUserId === (int)($item['owner_id'] ?? 0);
+        $isOwner = $currentUserId === (int) ($item['owner_id'] ?? 0);
     } else {
-        $isOwner = ($item['seller_type'] ?? '') === 'user' && $currentUserId === (int)($item['seller_id'] ?? 0);
+        $isOwner = ($item['seller_type'] ?? '') === 'user' && $currentUserId === (int) ($item['seller_id'] ?? 0);
     }
 }
-$condition = $isExchange ? (($item['condition_percent'] ?? 0) . '%') : ($conditionLabels[$item['condition_level']] ?? 'หนังสือ');
-$activePromotion=$isExchange?null:wanawanActiveBookPromotion($pdo,(int)$id);
+$condition = $isExchange
+    ? ($item['condition_percent'] ?? 0) . '%'
+    : $conditionLabels[$item['condition_level']] ?? 'หนังสือ';
+$activePromotion = $isExchange ? null : wanawanActiveBookPromotion($pdo, (int) $id);
 
 // ข้อมูลสต็อกสินค้า
-$stockQuantity = $isExchange ? 1 : (int)($item['stock_quantity'] ?? 0);
+$stockQuantity = $isExchange ? 1 : (int) ($item['stock_quantity'] ?? 0);
 $isOutOfStock = !$isExchange && $stockQuantity <= 0;
 
-$sellerName=wanawanSellerName($sellerName,$isExchange?'user':($item['seller_type']??'user'));
-$productSellerType=$isExchange?'user':($item['seller_type']??'user');
-$productSellerVerified=($item['seller_status']??'')==='approved';
-$productSourceTag=match($productSellerType){
-    'publisher'=>[$productSellerVerified?'สำนักพิมพ์ยืนยันแล้ว':'สำนักพิมพ์','publisher'],
-    'shop'=>[$productSellerVerified?'ร้านหนังสือยืนยันแล้ว':'ร้านหนังสือ','shop'],
-    default=>['ผู้ขายทั่วไป','user'],
+$sellerName = wanawanSellerName($sellerName, $isExchange ? 'user' : $item['seller_type'] ?? 'user');
+$productSellerType = $isExchange ? 'user' : $item['seller_type'] ?? 'user';
+$productSellerVerified = ($item['seller_status'] ?? '') === 'approved';
+$productSourceTag = match ($productSellerType) {
+    'publisher' => [$productSellerVerified ? 'สำนักพิมพ์ยืนยันแล้ว' : 'สำนักพิมพ์', 'publisher'],
+    'shop' => [$productSellerVerified ? 'ร้านหนังสือยืนยันแล้ว' : 'ร้านหนังสือ', 'shop'],
+    default => ['ผู้ขายทั่วไป', 'user']
 };
 
 $sellerBookCount = 0;
 if ($isExchange) {
     $countStmt = $pdo->prepare("SELECT COUNT(*) FROM exchanges WHERE owner_id = ? AND status <> 'completed'");
     $countStmt->execute([$item['owner_id']]);
-    $sellerBookCount = (int)$countStmt->fetchColumn();
+    $sellerBookCount = (int) $countStmt->fetchColumn();
 } else {
-    $countStmt = $pdo->prepare("SELECT COUNT(*) FROM books WHERE seller_type = ? AND seller_id = ? AND status = 'available'");
+    $countStmt = $pdo->prepare(
+        "SELECT COUNT(*) FROM books WHERE seller_type = ? AND seller_id = ? AND status = 'available'"
+    );
     $countStmt->execute([$item['seller_type'], $item['seller_id']]);
-    $sellerBookCount = (int)$countStmt->fetchColumn();
+    $sellerBookCount = (int) $countStmt->fetchColumn();
 }
 
-$chatUrl = (!$isExchange && in_array($item['seller_type'] ?? '', ['publisher', 'shop', 'user'], true))
-    ? '/pages/chat.php?' . http_build_query([
-        'seller_type' => $item['seller_type'],
-        'seller_id' => (int)$item['seller_id'],
-        'book_id' => $id,
-        't' => time()
-    ])
-    : '#';
+$chatUrl =
+    !$isExchange && in_array($item['seller_type'] ?? '', ['publisher', 'shop', 'user'], true)
+        ? '/pages/chat.php?' .
+            http_build_query([
+                'seller_type' => $item['seller_type'],
+                'seller_id' => (int) $item['seller_id'],
+                'book_id' => $id,
+                't' => time()
+            ])
+        : '#';
 
 $reviewSummary = ['average' => 0, 'total' => 0];
 $previewReviews = [];
 if (!$isExchange) {
-    $reviewSummaryStmt = $pdo->prepare('SELECT COALESCE(AVG(rating),0) average,COUNT(*) total FROM book_reviews WHERE book_id=?');
+    $reviewSummaryStmt = $pdo->prepare(
+        'SELECT COALESCE(AVG(rating),0) average,COUNT(*) total FROM book_reviews WHERE book_id=?'
+    );
     $reviewSummaryStmt->execute([$id]);
     $reviewSummary = $reviewSummaryStmt->fetch(PDO::FETCH_ASSOC) ?: $reviewSummary;
-    $reviewStmt = $pdo->prepare("SELECT r.*,COALESCE(NULLIF(u.display_name,''),u.email,'สมาชิกวนวรรณ') reviewer_name,u.profile_image FROM book_reviews r LEFT JOIN users u ON u.user_id=r.user_id WHERE r.book_id=? ORDER BY r.created_at DESC LIMIT 3");
+    $reviewStmt = $pdo->prepare(
+        "SELECT r.*,COALESCE(NULLIF(u.display_name,''),u.email,'สมาชิกวนวรรณ') reviewer_name,u.profile_image FROM book_reviews r LEFT JOIN users u ON u.user_id=r.user_id WHERE r.book_id=? ORDER BY r.created_at DESC LIMIT 3"
+    );
     $reviewStmt->execute([$id]);
     $previewReviews = $reviewStmt->fetchAll(PDO::FETCH_ASSOC);
 }
-ob_start(function(string $html) use($previewReviews):string{$index=0;return preg_replace_callback('#(<article class="review-card">.*?)(</article>)#s',function($match)use(&$index,$previewReviews){$review=$previewReviews[$index++]??null;if(!$review||empty($review['seller_reply']))return$match[0];$reply='<div style="grid-column:2;margin-top:10px;padding:12px 15px;border-left:3px solid #d586a4;border-radius:8px;background:#fff5f8"><strong style="color:#a34f70">คำตอบจากร้าน</strong><p style="margin:6px 0">'.nl2br(htmlspecialchars($review['seller_reply'])).'</p><small style="color:#998782">'.date('d/m/Y H:i',strtotime($review['seller_reply_at'])).'</small></div>';return$match[1].$reply.$match[2];},$html)??$html;});
+ob_start(function (string $html) use ($previewReviews): string {
+    $index = 0;
+    return preg_replace_callback(
+        '#(<article class="review-card">.*?)(</article>)#s',
+        function ($match) use (&$index, $previewReviews) {
+            $review = $previewReviews[$index++] ?? null;
+            if (!$review || empty($review['seller_reply'])) {
+                return $match[0];
+            }
+            $reply =
+                '<div style="grid-column:2;margin-top:10px;padding:12px 15px;border-left:3px solid #d586a4;border-radius:8px;background:#fff5f8"><strong style="color:#a34f70">คำตอบจากร้าน</strong><p style="margin:6px 0">' .
+                nl2br(htmlspecialchars($review['seller_reply'])) .
+                '</p><small style="color:#998782">' .
+                date('d/m/Y H:i', strtotime($review['seller_reply_at'])) .
+                '</small></div>';
+            return $match[1] . $reply . $match[2];
+        },
+        $html
+    ) ?? $html;
+});
 
 if ($isExchange) {
-    $recStmt = $pdo->prepare('SELECT exchange_id AS id, title, author, image_cover FROM exchanges WHERE exchange_id <> ? AND status = "open" ORDER BY created_at DESC LIMIT 4');
+    $recStmt = $pdo->prepare(
+        'SELECT exchange_id AS id, title, author, image_cover FROM exchanges WHERE exchange_id <> ? AND status = "open" ORDER BY created_at DESC LIMIT 4'
+    );
     $recStmt->execute([$id]);
 } else {
-    $recStmt = $pdo->prepare('SELECT book_id AS id, title, author, price, image_cover, condition_level, stock_quantity FROM books WHERE book_id <> ? AND status = "available" AND category <=> ? ORDER BY created_at DESC LIMIT 4');
+    $recStmt = $pdo->prepare(
+        'SELECT book_id AS id, title, author, price, image_cover, condition_level, stock_quantity FROM books WHERE book_id <> ? AND status = "available" AND category <=> ? ORDER BY created_at DESC LIMIT 4'
+    );
     $recStmt->execute([$id, $item['category'] ?? null]);
 }
 $recommended = $recStmt->fetchAll(PDO::FETCH_ASSOC);
-if (!$isExchange) $recommended = wanawanSortRecommendedBooks(wanawanAnnotateBooks($pdo, $recommended));
+if (!$isExchange) {
+    $recommended = wanawanSortRecommendedBooks(wanawanAnnotateBooks($pdo, $recommended));
+}
 
 if (($_GET['source'] ?? '') === 'mood_match') {
-    $breadcrumbs = [
-        ['label' => '< Mood Match', 'url' => '/pages/mood_match.php'],
-        ['label' => $title, 'url' => ''],
-    ];
+    $breadcrumbs = [['label' => '< Mood Match', 'url' => '/pages/mood_match.php'], ['label' => $title, 'url' => '']];
 } else {
     $breadcrumbs = [
         ['label' => 'หน้าหลัก', 'url' => '/pages/home.php'],
-        ['label' => $isExchange ? 'ลานแลกเปลี่ยนหนังสือ' : 'หนังสือแนะนำ', 'url' => '/pages/home.php?tab=' . ($isExchange ? 'exchange' : (($item['book_type'] ?? 'used') === 'new' ? 'new' : 'used')) . '#book-section'],
-        ['label' => $title, 'url' => ''],
+        [
+            'label' => $isExchange ? 'ลานแลกเปลี่ยนหนังสือ' : 'หนังสือแนะนำ',
+            'url' =>
+                '/pages/home.php?tab=' .
+                ($isExchange ? 'exchange' : (($item['book_type'] ?? 'used') === 'new' ? 'new' : 'used')) .
+                '#book-section'
+        ],
+        ['label' => $title, 'url' => '']
     ];
 }
 ?>

@@ -1,11 +1,21 @@
 <link rel="stylesheet" href="/assets/css/layouts/footer.css?v=<?= filemtime(__DIR__ . '/../assets/css/layouts/footer.css') ?>">
-
 <?php if(!empty($enableReservationCountdown)):?>
-<link rel="stylesheet" href="/assets/css/components/reservation-countdown.css?v=<?= filemtime(__DIR__ . '/../assets/css/components/reservation-countdown.css') ?>">
-<div class="reservation-countdown" id="reservationCountdown"><div><strong>กรุณาชำระเงินภายใน 24 ชั่วโมง</strong><div style="font-size:12px;margin-top:3px">ระบบกำลังสำรองสินค้าให้คุณ</div></div><div class="reservation-clock"><span class="reservation-unit"><b id="reserveHours">00</b><small>ชั่วโมง</small></span><span class="reservation-separator">:</span><span class="reservation-unit"><b id="reserveMinutes">00</b><small>นาที</small></span><span class="reservation-separator">:</span><span class="reservation-unit"><b id="reserveSeconds">00</b><small>วินาที</small></span></div></div>
-<script>(()=>{const deadline=<?=(int)($reservationCountdownDeadline??0)?>*1000,box=document.getElementById('reservationCountdown');if(!box)return;let expiring=false;const two=value=>String(value).padStart(2,'0');const expire=async()=>{if(expiring)return;expiring=true;box.innerHTML='<strong>หมดเวลาชำระเงิน กำลังยกเลิกคำสั่งซื้อและคืนสินค้า...</strong>';try{await fetch('/pages/handlers/order_reservation_expire.php',{method:'POST'});}finally{location.href='/pages/orders.php?tab=cancelled&expired=1'}};const tick=()=>{const left=Math.max(0,deadline-Date.now()),seconds=Math.floor(left/1000);document.getElementById('reserveHours').textContent=two(Math.floor(seconds/3600));document.getElementById('reserveMinutes').textContent=two(Math.floor(seconds%3600/60));document.getElementById('reserveSeconds').textContent=two(seconds%60);if(left<=0)expire()};<?php if(!empty($reservationCountdownExpired)):?>expire();<?php else:?>tick();setInterval(tick,1000);<?php endif;?>})();</script>
-<script>document.querySelector('.title')?.insertAdjacentElement('afterend',document.getElementById('reservationCountdown'));</script>
+
+    <link rel="stylesheet" href="/assets/css/components/reservation-countdown.css?v=<?= filemtime(__DIR__ . '/../assets/css/components/reservation-countdown.css') ?>">
+    <div class="reservation-countdown" id="reservationCountdown">
+        <div>
+            <strong>กรุณาชำระเงินภายใน 24 ชั่วโมง</strong>
+            <div style="font-size:12px;margin-top:3px">ระบบกำลังสำรองสินค้าให้คุณ</div>
+        </div>
+        <div class="reservation-clock"><span class="reservation-unit"><b id="reserveHours">00</b><small>ชั่วโมง</small></span><span class="reservation-separator">:</span><span class="reservation-unit"><b id="reserveMinutes">00</b><small>นาที</small></span><span class="reservation-separator">:</span><span class="reservation-unit"><b id="reserveSeconds">00</b><small>วินาที</small></span>
+        </div>
+    </div>
+    <script>(()=>{const deadline=<?=(int)($reservationCountdownDeadline??0)?>*1000,box=document.getElementById('reservationCountdown');if(!box)return;let expiring=false;const two=value=>String(value).padStart(2,'0');const expire=async()=>{if(expiring)return;expiring=true;box.innerHTML='<strong>หมดเวลาชำระเงิน กำลังยกเลิกคำสั่งซื้อและคืนสินค้า...</strong>';try{await fetch('/pages/handlers/order_reservation_expire.php',{method:'POST'});}finally{location.href='/pages/orders.php?tab=cancelled&expired=1'}};const tick=()=>{const left=Math.max(0,deadline-Date.now()),seconds=Math.floor(left/1000);document.getElementById('reserveHours').textContent=two(Math.floor(seconds/3600));document.getElementById('reserveMinutes').textContent=two(Math.floor(seconds%3600/60));document.getElementById('reserveSeconds').textContent=two(seconds%60);if(left<=0)expire()};<?php if(!empty($reservationCountdownExpired)):?>expire();<?php else:?>tick();setInterval(tick,1000);<?php endif;?>})();</script>
+    <script>
+        document.querySelector('.title')?.insertAdjacentElement('afterend', document.getElementById('reservationCountdown'));
+    </script>
 <?php endif;?>
+
 <footer class="site-footer">
     <div class="footer-inner">
         <div class="footer-brand">
@@ -21,25 +31,34 @@
         <div class="footer-col">
             <h4>เกี่ยวกับเรา</h4>
             <ul>
-                <li><a href="#">About Us</a></li>
-                <li><a href="#">Help Center</a></li>
-                <li><a href="#">Careers</a></li>
+                <li><a href="#">About Us</a>
+                </li>
+                <li><a href="#">Help Center</a>
+                </li>
+                <li><a href="#">Careers</a>
+                </li>
             </ul>
         </div>
         <div class="footer-col">
             <h4>นโยบาย</h4>
             <ul>
-                <li><a href="#">Terms of Service</a></li>
-                <li><a href="#">Privacy Policy</a></li>
-                <li><a href="#">Refund Policy</a></li>
+                <li><a href="#">Terms of Service</a>
+                </li>
+                <li><a href="#">Privacy Policy</a>
+                </li>
+                <li><a href="#">Refund Policy</a>
+                </li>
             </ul>
         </div>
         <div class="footer-col">
             <h4>สำหรับผู้ใช้</h4>
             <ul>
-                <li><a href="#">Seller Center</a></li>
-                <li><a href="#">Merchant Guide</a></li>
-                <li><a href="#">Advertising</a></li>
+                <li><a href="#">Seller Center</a>
+                </li>
+                <li><a href="#">Merchant Guide</a>
+                </li>
+                <li><a href="#">Advertising</a>
+                </li>
             </ul>
         </div>
     </div>

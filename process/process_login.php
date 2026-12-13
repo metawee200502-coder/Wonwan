@@ -5,33 +5,33 @@ require_once __DIR__ . '/../config/login_throttle.php';
 
 // ตรวจ base path: vhost → '' | subdirectory (ngrok/localhost) → '/wanawan_project'
 $_scriptName = $_SERVER['SCRIPT_NAME'] ?? '';
-$_basePath   = str_contains($_scriptName, '/wanawan_project/') ? '/wanawan_project' : '';
-$_loginUrl   = $_basePath . '/pages/login.php';
+$_basePath = str_contains($_scriptName, '/wanawan_project/') ? '/wanawan_project' : '';
+$_loginUrl = $_basePath . '/pages/login.php';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $email = trim((string)($_POST['email'] ?? ''));
-    $password = (string)($_POST['password'] ?? '');
+    $email = trim((string) ($_POST['email'] ?? ''));
+    $password = (string) ($_POST['password'] ?? '');
 
     // ล็อกอินผิดบ่อยเกินไป ให้รอสักครู่ก่อน (กัน brute force)
     if (wanawanLoginIsBlocked($pdo, $email)) {
         header('Location: ' . $_loginUrl . '?error=too_many');
-        exit;
+        exit();
     }
 
     try {
         // ดึงข้อมูลผู้ใช้ (รองรับทั้งอีเมลและ Username)
-        $stmt = $pdo->prepare("SELECT * FROM users WHERE email = :email OR username = :email LIMIT 1");
+        $stmt = $pdo->prepare('SELECT * FROM users WHERE email = :email OR username = :email LIMIT 1');
         $stmt->execute(['email' => $email]);
         $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
         // ตรวจสอบว่าพบผู้ใช้หรือไม่
         if ($user) {
             // ตรวจสอบการแบน
-            $is_banned = (bool)$user['is_banned'];
+            $is_banned = (bool) $user['is_banned'];
             $ban_until = $user['ban_until'] ? strtotime($user['ban_until']) : null;
             if ($is_banned || ($ban_until && $ban_until > time())) {
-                header("Location: ../pages/login.php?error=banned");
-                exit;
+                header('Location: ../pages/login.php?error=banned');
+                exit();
             }
 
             // ตรวจสอบรหัสผ่าน
@@ -41,8 +41,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 session_regenerate_id(true);
                 wanawanReissueSessionCookie();
                 $_SESSION['user_id'] = $user['user_id'];
-                $_SESSION['role']    = $user['role'];
-                $_SESSION['email']   = $user['email'];
+                $_SESSION['role'] = $user['role'];
+                $_SESSION['email'] = $user['email'];
                 $_SESSION['display_name'] = $user['display_name'] ?: $user['email'];
                 $_SESSION['avatar'] = wanawanImageUrl($user['profile_image'] ?? null);
 
@@ -67,14 +67,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             if ($publisher['status'] === 'pending') {
                                 // ยังไม่อนุมัติ ล้าง session ที่สร้างไปแล้ว
                                 session_destroy();
-                                header("Location: ../pages/login.php?error=pending");
-                                exit;
+                                header('Location: ../pages/login.php?error=pending');
+                                exit();
                             }
                             $_SESSION['publisher_id'] = $publisher['publisher_id'];
-                            header("Location: ../pages/dashboard.php");
+                            header('Location: ../pages/dashboard.php');
                         } else {
                             // ยังไม่มีข้อมูลสำนักพิมพ์ผูกกับ user นี้
-                            header("Location: ../pages/publisher_setup.php");
+                            header('Location: ../pages/publisher_setup.php');
                         }
                         break;
 
@@ -93,29 +93,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             if ($shop['status'] === 'pending') {
                                 // ยังไม่อนุมัติ ล้าง session ที่สร้างไปแล้ว
                                 session_destroy();
-                                header("Location: ../pages/login.php?error=pending");
-                                exit;
+                                header('Location: ../pages/login.php?error=pending');
+                                exit();
                             }
                             $_SESSION['shop_id'] = $shop['shop_id'];
-                            header("Location: ../pages/dashboard.php");
+                            header('Location: ../pages/dashboard.php');
                         } else {
                             // ยังไม่มีข้อมูลร้านผูกกับ user นี้
-                            header("Location: ../pages/shop_setup.php");
+                            header('Location: ../pages/shop_setup.php');
                         }
                         break;
 
                     case 'super_admin':
-                        header("Location: ../admin/index.php");
+                        header('Location: ../admin/index.php');
                         break;
 
                     default:
                         // reader ทั่วไป
-                        $redirect = (string)($_SESSION['login_redirect'] ?? '');
+                        $redirect = (string) ($_SESSION['login_redirect'] ?? '');
                         unset($_SESSION['login_redirect']);
                         if ($redirect !== '' && str_starts_with($redirect, '/') && !str_starts_with($redirect, '//')) {
                             header('Location: ' . $redirect);
                         } else {
-                            header("Location: ../pages/home.php");
+                            header('Location: ../pages/home.php');
                         }
                         break;
                 }
@@ -123,41 +123,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 wanawanLoginRecordFailure($pdo, $email);
                 header('Location: ' . $_loginUrl . '?error=wrong_password');
-                exit;
+                exit();
             }
         } else {
             // ตรวจสอบในตาราง admins (Sub-Admin)
-            $stmtAdmin = $pdo->prepare("SELECT * FROM admins WHERE email = :email OR username = :email LIMIT 1");
+            $stmtAdmin = $pdo->prepare('SELECT * FROM admins WHERE email = :email OR username = :email LIMIT 1');
             $stmtAdmin->execute(['email' => $email]);
             $adminUser = $stmtAdmin->fetch(PDO::FETCH_ASSOC);
 
             if ($adminUser) {
                 if ($adminUser['status'] === 'suspended') {
-                    header("Location: ../pages/login.php?error=banned");
-                    exit;
+                    header('Location: ../pages/login.php?error=banned');
+                    exit();
                 }
-                
+
                 if (password_verify($password, $adminUser['password_hash'])) {
                     wanawanLoginClearFailures($pdo, $email);
                     session_regenerate_id(true);
                     wanawanReissueSessionCookie();
                     $_SESSION['user_id'] = 'ADMIN_' . $adminUser['admin_id'];
-                    $_SESSION['role']    = 'super_admin';
-                    $_SESSION['email']   = $adminUser['email'];
+                    $_SESSION['role'] = 'super_admin';
+                    $_SESSION['email'] = $adminUser['email'];
                     $_SESSION['display_name'] = $adminUser['name'];
                     $_SESSION['avatar'] = '';
-                    
-                    header("Location: ../admin/index.php");
-                    exit;
+
+                    header('Location: ../admin/index.php');
+                    exit();
                 } else {
                     wanawanLoginRecordFailure($pdo, $email);
                     header('Location: ' . $_loginUrl . '?error=wrong_password');
-                    exit;
+                    exit();
                 }
             } else {
                 wanawanLoginRecordFailure($pdo, $email);
                 header('Location: ' . $_loginUrl . '?error=not_found');
-                exit;
+                exit();
             }
         }
     } catch (PDOException $e) {

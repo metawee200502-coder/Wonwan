@@ -1,6 +1,7 @@
 <?php
 // รับ $categories และ $seller_name จาก add_book.php
 ?>
+
 <div class="section-card">
     <div class="section-title">
         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
@@ -10,7 +11,6 @@
         </svg>
         รายละเอียดหนังสือ
     </div>
-
     <div class="form-group" style="margin-bottom:14px">
         <label>ISBN <span style="font-size:var(--text-xs);color:var(--text-muted)">(กรอกแล้วกด "ค้นหา" เพื่อดึงข้อมูลอัตโนมัติ)</span></label>
         <div class="isbn-row">
@@ -26,12 +26,10 @@
             </button>
         </div>
     </div>
-
     <div class="form-group" style="margin-bottom:14px">
         <label>ISBN-13</label>
         <input type="text" name="isbn_13" id="isbn_13" class="form-control" placeholder="ISBN-13">
     </div>
-
     <div class="form-grid-2" style="margin-bottom:14px">
         <div class="form-group">
             <label>ชื่อหนังสือ <span>*</span></label>
@@ -42,7 +40,6 @@
             <input type="text" name="author" id="book_author" class="form-control" placeholder="ระบุผู้แต่ง">
         </div>
     </div>
-
     <div class="form-grid-2" style="margin-bottom:14px">
         <div class="form-group">
             <label>สำนักพิมพ์</label>
@@ -54,12 +51,13 @@
             <select name="category" id="book_category" class="form-control">
                 <option value="">เลือกหมวดหมู่</option>
                 <?php foreach ($categories as $cat): ?>
+
                     <option value="<?= $cat ?>"><?= $cat ?></option>
                 <?php endforeach; ?>
+
             </select>
         </div>
     </div>
-
     <div class="form-grid-3" style="margin-bottom:14px">
         <div class="form-group">
             <label>รูปแบบ (Format)</label>
@@ -86,7 +84,6 @@
             </select>
         </div>
     </div>
-
     <div class="form-grid-2" style="margin-bottom:14px">
         <div class="form-group">
             <label>ขนาด (เช่น 14.5 x 21 x 2.2 ซม.)</label>
@@ -97,12 +94,10 @@
             <input type="number" name="weight_grams" id="book_weight" class="form-control" placeholder="เช่น 350">
         </div>
     </div>
-
     <div class="form-group" style="margin-bottom:14px">
         <label>จำนวนสต็อก</label>
         <input type="number" name="stock_quantity" class="form-control" value="1" min="1">
     </div>
-
     <div class="form-group">
         <label>เรื่องย่อ / คำอธิบาย</label>
         <textarea name="synopsis" id="book_synopsis" class="form-control" rows="4"

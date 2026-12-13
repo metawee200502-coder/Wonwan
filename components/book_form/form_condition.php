@@ -1,11 +1,7 @@
 <?php
-$conds = [
-    ['new',  'เหมือนใหม่'],
-    ['good', 'สภาพดี'],
-    ['fair', 'มีตำหนิเล็กน้อย'],
-    ['old',  'สภาพเก่า'],
-];
+$conds = [['new', 'เหมือนใหม่'], ['good', 'สภาพดี'], ['fair', 'มีตำหนิเล็กน้อย'], ['old', 'สภาพเก่า']];
 ?>
+
 <div class="section-card">
     <div class="section-title" id="conditionPriceTitle">
         <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
@@ -15,20 +11,20 @@ $conds = [
         </svg>
         <span id="conditionPriceTitleText">ราคาขาย</span>
     </div>
-
     <div class="form-group" style="margin-bottom:16px" id="conditionSection">
         <label>สภาพหนังสือ</label>
         <div class="condition-group" id="conditionGroup">
             <?php foreach ($conds as [$val, $label]): ?>
-            <button type="button" class="condition-btn <?= $val === 'new' ? 'active' : '' ?>"
+
+                <button type="button" class="condition-btn <?= $val === 'new' ? 'active' : '' ?>"
                     onclick="setCondition('<?= $val ?>')">
                 <?= $label ?>
             </button>
             <?php endforeach; ?>
+
         </div>
         <input type="hidden" name="condition_level" id="condition_level" value="new">
     </div>
-
     <div class="form-grid-2" style="margin-bottom:14px" id="priceGrid">
         <div class="form-group">
             <label>ราคาขาย (บาท) <span style="color:var(--accent-red)">*</span></label>
@@ -41,7 +37,6 @@ $conds = [
             <input type="number" name="original_price" id="book_original_price" value="<?= htmlspecialchars((string)($book['original_price'] ?? '')) ?>" class="form-control" placeholder="0.00" min="0" step="0.01">
         </div>
     </div>
-
     <div class="form-group" id="defectsSection">
         <label>รายละเอียดเพิ่มเติม / ตำหนิ</label>
         <textarea name="defects_detail" class="form-control" rows="3"

@@ -4,7 +4,9 @@ declare(strict_types=1);
 function wanawanLineConfig(): array
 {
     $file = __DIR__ . '/line.local.php';
-    if (!is_file($file)) throw new RuntimeException('ยังไม่ได้ตั้งค่า LINE');
+    if (!is_file($file)) {
+        throw new RuntimeException('ยังไม่ได้ตั้งค่า LINE');
+    }
     $config = require $file;
     if (
         !is_array($config) ||
@@ -25,7 +27,7 @@ function wanawanLinePost(string $url, array $fields): array
         CURLOPT_POSTFIELDS => http_build_query($fields, '', '&', PHP_QUERY_RFC3986),
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_TIMEOUT => 15,
-        CURLOPT_HTTPHEADER => ['Accept: application/json', 'Content-Type: application/x-www-form-urlencoded'],
+        CURLOPT_HTTPHEADER => ['Accept: application/json', 'Content-Type: application/x-www-form-urlencoded']
     ]);
     $body = curl_exec($curl);
     $status = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
@@ -36,4 +38,3 @@ function wanawanLinePost(string $url, array $fields): array
     }
     return $data;
 }
-

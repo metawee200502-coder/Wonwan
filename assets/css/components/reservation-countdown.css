@@ -1,2 +1,54 @@
 /* ย้ายมาจาก <style> ใน components/footer.php (ขั้นที่ 2 จัดระเบียบ CSS) */
-.reservation-countdown{max-width:1080px;margin:0 auto 22px;padding:16px 20px;border:1px solid #efc2c7;border-radius:13px;background:linear-gradient(135deg,#fff2f3,#fff9f5);display:flex;align-items:center;justify-content:center;gap:18px;color:#70464f}.reservation-countdown strong{color:#b9435b}.reservation-clock{display:flex;align-items:center;gap:5px}.reservation-unit{min-width:58px;padding:8px 7px;border-radius:8px;background:#fff;text-align:center;box-shadow:0 2px 8px #8b4b5a18}.reservation-unit b{display:block;color:#a93651;font-size:20px;font-variant-numeric:tabular-nums}.reservation-unit small{font-size:10px;color:#8d7278}.reservation-separator{font-weight:700;color:#b86b7c}@media(max-width:600px){.reservation-countdown{margin:0 14px 18px;flex-direction:column;gap:10px}.reservation-unit{min-width:52px}}
+.reservation-countdown {
+    max-width: 1080px;
+    margin: 0 auto 22px;
+    padding: 16px 20px;
+    border: 1px solid #efc2c7;
+    border-radius: 13px;
+    background: linear-gradient(135deg, #fff2f3, #fff9f5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    color: #70464f;
+}
+.reservation-countdown strong {
+    color: #b9435b;
+}
+.reservation-clock {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+.reservation-unit {
+    min-width: 58px;
+    padding: 8px 7px;
+    border-radius: 8px;
+    background: #fff;
+    text-align: center;
+    box-shadow: 0 2px 8px #8b4b5a18;
+}
+.reservation-unit b {
+    display: block;
+    color: #a93651;
+    font-size: 20px;
+    font-variant-numeric: tabular-nums;
+}
+.reservation-unit small {
+    font-size: 10px;
+    color: #8d7278;
+}
+.reservation-separator {
+    font-weight: 700;
+    color: #b86b7c;
+}
+@media (max-width: 600px) {
+    .reservation-countdown {
+        margin: 0 14px 18px;
+        flex-direction: column;
+        gap: 10px;
+    }
+    .reservation-unit {
+        min-width: 52px;
+    }
+}

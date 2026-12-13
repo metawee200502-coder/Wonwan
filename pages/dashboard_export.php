@@ -21,8 +21,8 @@ use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-$userId = (int)($_SESSION['user_id'] ?? 0);
-$role   = $_SESSION['role'] ?? '';
+$userId = (int) ($_SESSION['user_id'] ?? 0);
+$role = $_SESSION['role'] ?? '';
 if (!$userId) {
     ob_end_clean();
     http_response_code(403);
@@ -32,18 +32,24 @@ if (!$userId) {
 // ตรวจสอบประเภทผู้ขาย
 if ($role === 'publisher_admin') {
     $sellerType = 'publisher';
-    $sellerStmt = $pdo->prepare('SELECT p.publisher_id id, p.company_name name FROM publisher_staff ps JOIN publishers p ON p.publisher_id=ps.publisher_id WHERE ps.user_id=? LIMIT 1');
+    $sellerStmt = $pdo->prepare(
+        'SELECT p.publisher_id id, p.company_name name FROM publisher_staff ps JOIN publishers p ON p.publisher_id=ps.publisher_id WHERE ps.user_id=? LIMIT 1'
+    );
     $sellerStmt->execute([$userId]);
     $seller = $sellerStmt->fetch(PDO::FETCH_ASSOC);
 } elseif ($role === 'shop_admin') {
     $sellerType = 'shop';
-    $sellerStmt = $pdo->prepare('SELECT s.shop_id id, s.shop_name name FROM shop_staff ss JOIN shops s ON s.shop_id=ss.shop_id WHERE ss.user_id=? LIMIT 1');
+    $sellerStmt = $pdo->prepare(
+        'SELECT s.shop_id id, s.shop_name name FROM shop_staff ss JOIN shops s ON s.shop_id=ss.shop_id WHERE ss.user_id=? LIMIT 1'
+    );
     $sellerStmt->execute([$userId]);
     $seller = $sellerStmt->fetch(PDO::FETCH_ASSOC);
 } else {
     // ผู้ขายทั่วไปในตลาด (seller_market.php)
     $sellerType = 'user';
-    $sellerStmt = $pdo->prepare('SELECT user_id id, COALESCE(NULLIF(display_name,""), email) name FROM users WHERE user_id=? LIMIT 1');
+    $sellerStmt = $pdo->prepare(
+        'SELECT user_id id, COALESCE(NULLIF(display_name,""), email) name FROM users WHERE user_id=? LIMIT 1'
+    );
     $sellerStmt->execute([$userId]);
     $seller = $sellerStmt->fetch(PDO::FETCH_ASSOC);
 }
@@ -54,26 +60,21 @@ if (!$seller) {
     exit('Forbidden');
 }
 
-$sellerId    = (int)$seller['id'];
-$sellerName  = (string)$seller['name'];
-$sellerLabel = ($sellerType === 'user') ? 'ผู้ขาย' : 'ร้านค้า/สำนักพิมพ์';
-$type        = $_GET['type'] ?? 'orders';
-$dateLabel   = date('Ymd_His');
+$sellerId = (int) $seller['id'];
+$sellerName = (string) $seller['name'];
+$sellerLabel = $sellerType === 'user' ? 'ผู้ขาย' : 'ร้านค้า/สำนักพิมพ์';
+$type = $_GET['type'] ?? 'orders';
+$dateLabel = date('Ymd_His');
 
-$gpPercent   = ($sellerType === 'user') ? 15 : 10;
-$gpRate      = $gpPercent / 100;
-$netRate     = 1 - $gpRate;
+$gpPercent = $sellerType === 'user' ? 15 : 10;
+$gpRate = $gpPercent / 100;
+$netRate = 1 - $gpRate;
 
 /**
  * จัดรูปแบบ Worksheet ให้สวยงามระดับมืออาชีพ
  */
-function buildStyledWorksheet(
-    Worksheet $sheet,
-    string $title,
-    string $subtitle,
-    array $rows,
-    array $sumCols = []
-): void {
+function buildStyledWorksheet(Worksheet $sheet, string $title, string $subtitle, array $rows, array $sumCols = []): void
+{
     $sheet->setShowGridLines(true);
 
     if (empty($rows)) {
@@ -96,7 +97,12 @@ function buildStyledWorksheet(
     $sheet->setCellValue('A1', '🌿  ' . $title);
     $sheet->getStyle('A1')->getFont()->setBold(true)->setSize(13)->getColor()->setRGB('FFFFFF');
     $sheet->getStyle('A1')->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('1E293B');
-    $sheet->getStyle('A1')->getAlignment()->setVertical(Alignment::VERTICAL_CENTER)->setHorizontal(Alignment::HORIZONTAL_LEFT)->setIndent(1);
+    $sheet
+        ->getStyle('A1')
+        ->getAlignment()
+        ->setVertical(Alignment::VERTICAL_CENTER)
+        ->setHorizontal(Alignment::HORIZONTAL_LEFT)
+        ->setIndent(1);
     $sheet->getRowDimension(1)->setRowHeight(36);
 
     // ── Row 2: Subtitle / Metadata ──────────────────────────────────────────
@@ -123,7 +129,11 @@ function buildStyledWorksheet(
         $style = $sheet->getStyle($cellCoord);
         $style->getFont()->setBold(true)->setSize(10)->getColor()->setRGB('FFFFFF');
         $style->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('2F3E36'); // Wanawan Forest Slate
-        $style->getAlignment()->setVertical(Alignment::VERTICAL_CENTER)->setHorizontal(Alignment::HORIZONTAL_CENTER)->setWrapText(false);
+        $style
+            ->getAlignment()
+            ->setVertical(Alignment::VERTICAL_CENTER)
+            ->setHorizontal(Alignment::HORIZONTAL_CENTER)
+            ->setWrapText(false);
     }
 
     // ── Data Rows (Row 5 เป็นต้นไป) ─────────────────────────────────────────
@@ -132,14 +142,14 @@ function buildStyledWorksheet(
         'borders' => [
             'allBorders' => [
                 'borderStyle' => Border::BORDER_THIN,
-                'color' => ['rgb' => 'E2E8F0'],
-            ],
-        ],
+                'color' => ['rgb' => 'E2E8F0']
+            ]
+        ]
     ];
 
     foreach ($rows as $row) {
         $sheet->getRowDimension($currentRow)->setRowHeight(22);
-        $isOdd = ($currentRow % 2 !== 0);
+        $isOdd = $currentRow % 2 !== 0;
         $rowBgColor = $isOdd ? 'F8FAFC' : 'FFFFFF';
 
         $colIdx = 1;
@@ -154,7 +164,7 @@ function buildStyledWorksheet(
 
             // วิเคราะห์ประเภทข้อมูลเพื่อจัด Alignment, NumberFormat และสีสถานะ
             $lowerCol = mb_strtolower($colName);
-            $valStr = (string)$val;
+            $valStr = (string) $val;
 
             // 1) สถานะ (Status Badges)
             if (str_contains($lowerCol, 'สถานะ')) {
@@ -162,17 +172,65 @@ function buildStyledWorksheet(
                 $cellStyle->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
                 // สีสถานะ: สำเร็จ / ชำระแล้ว / ส่งถึงแล้ว / วางขาย -> เขียวอ่อน
-                if (in_array($valStr, ['สำเร็จ', 'ชำระแล้ว', 'จัดส่งแล้ว', 'ส่งถึงแล้ว', 'วางขาย', 'paid', 'delivered', 'available', 'SUCCESS'], true)) {
+                if (
+                    in_array(
+                        $valStr,
+                        [
+                            'สำเร็จ',
+                            'ชำระแล้ว',
+                            'จัดส่งแล้ว',
+                            'ส่งถึงแล้ว',
+                            'วางขาย',
+                            'paid',
+                            'delivered',
+                            'available',
+                            'SUCCESS'
+                        ],
+                        true
+                    )
+                ) {
                     $cellStyle->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('DCFCE7');
                     $cellStyle->getFont()->setBold(true)->getColor()->setRGB('15803D');
                 }
                 // สีสถานะ: ยกเลิก / คืนสินค้า / หมด / ล้มเหลว -> แดงอ่อน
-                elseif (in_array($valStr, ['ยกเลิก', 'คืนเงินแล้ว', 'หมด', 'ล้มเหลว', 'ปฏิเสธ', 'cancelled', 'sold_out', 'returned', 'FAILED', 'REJECTED'], true)) {
+                elseif (
+                    in_array(
+                        $valStr,
+                        [
+                            'ยกเลิก',
+                            'คืนเงินแล้ว',
+                            'หมด',
+                            'ล้มเหลว',
+                            'ปฏิเสธ',
+                            'cancelled',
+                            'sold_out',
+                            'returned',
+                            'FAILED',
+                            'REJECTED'
+                        ],
+                        true
+                    )
+                ) {
                     $cellStyle->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('FEE2E2');
                     $cellStyle->getFont()->setBold(true)->getColor()->setRGB('B91C1C');
                 }
                 // สีสถานะ: รอชำระ / รอเตรียม / กำลังเตรียม / รอดำเนินการ -> ส้ม/เหลืองอ่อน
-                elseif (in_array($valStr, ['รอดำเนินการ', 'กำลังตรวจสอบ', 'รอชำระ', 'รอเตรียม', 'กำลังเตรียม', 'pending', 'packing', 'PENDING'], true)) {
+                elseif (
+                    in_array(
+                        $valStr,
+                        [
+                            'รอดำเนินการ',
+                            'กำลังตรวจสอบ',
+                            'รอชำระ',
+                            'รอเตรียม',
+                            'กำลังเตรียม',
+                            'pending',
+                            'packing',
+                            'PENDING'
+                        ],
+                        true
+                    )
+                ) {
                     $cellStyle->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB('FEF3C7');
                     $cellStyle->getFont()->setBold(true)->getColor()->setRGB('B45309');
                 }
@@ -183,21 +241,36 @@ function buildStyledWorksheet(
                 }
             }
             // 2) ตัวเลขเงิน / ทศนิยม
-            elseif (str_contains($lowerCol, 'บาท') || str_contains($lowerCol, 'ราคา') || str_contains($lowerCol, 'ยอด') || str_contains($lowerCol, 'รายได้') || str_contains($lowerCol, 'gp') || str_contains($lowerCol, 'มูลค่า')) {
-                $numVal = is_numeric($val) ? (float)$val : 0.0;
+            elseif (
+                str_contains($lowerCol, 'บาท') ||
+                str_contains($lowerCol, 'ราคา') ||
+                str_contains($lowerCol, 'ยอด') ||
+                str_contains($lowerCol, 'รายได้') ||
+                str_contains($lowerCol, 'gp') ||
+                str_contains($lowerCol, 'มูลค่า')
+            ) {
+                $numVal = is_numeric($val) ? (float) $val : 0.0;
                 $sheet->setCellValueExplicit($cellCoord, $numVal, DataType::TYPE_NUMERIC);
                 $cellStyle->getNumberFormat()->setFormatCode('#,##0.00');
                 $cellStyle->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
             }
             // 3) ตัวเลขจำนวนนับ (ออเดอร์, เล่ม, ครั้ง, สต็อก)
-            elseif (str_contains($lowerCol, 'จำนวน') || str_contains($lowerCol, 'สต็อก') || str_contains($lowerCol, 'ครั้ง')) {
-                $intVal = is_numeric($val) ? (int)$val : 0;
+            elseif (
+                str_contains($lowerCol, 'จำนวน') ||
+                str_contains($lowerCol, 'สต็อก') ||
+                str_contains($lowerCol, 'ครั้ง')
+            ) {
+                $intVal = is_numeric($val) ? (int) $val : 0;
                 $sheet->setCellValueExplicit($cellCoord, $intVal, DataType::TYPE_NUMERIC);
                 $cellStyle->getNumberFormat()->setFormatCode('#,##0');
                 $cellStyle->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
             }
             // 4) เลขคำสั่งซื้อ / เลขพัสดุ / รหัสหนังสือ (ป้องกันเลขกลายเป็น 1.23E+10)
-            elseif (str_contains($lowerCol, 'เลข') || str_contains($lowerCol, 'รหัส') || str_contains($lowerCol, 'พัสดุ')) {
+            elseif (
+                str_contains($lowerCol, 'เลข') ||
+                str_contains($lowerCol, 'รหัส') ||
+                str_contains($lowerCol, 'พัสดุ')
+            ) {
                 $sheet->setCellValueExplicit($cellCoord, $valStr, DataType::TYPE_STRING);
                 $cellStyle->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
             }
@@ -224,8 +297,17 @@ function buildStyledWorksheet(
     if (!empty($sumCols)) {
         $sheet->getRowDimension($currentRow)->setRowHeight(25);
         $sheet->setCellValue("A{$currentRow}", 'รวมทั้งหมด');
-        $sheet->getStyle("A{$currentRow}")->getFont()->setBold(true)->getColor()->setRGB('1E293B');
-        $sheet->getStyle("A{$currentRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER)->setVertical(Alignment::VERTICAL_CENTER);
+        $sheet
+            ->getStyle("A{$currentRow}")
+            ->getFont()
+            ->setBold(true)
+            ->getColor()
+            ->setRGB('1E293B');
+        $sheet
+            ->getStyle("A{$currentRow}")
+            ->getAlignment()
+            ->setHorizontal(Alignment::HORIZONTAL_CENTER)
+            ->setVertical(Alignment::VERTICAL_CENTER);
 
         foreach ($headers as $idx => $hName) {
             $colLetter = Coordinate::stringFromColumnIndex($idx + 1);
@@ -242,7 +324,12 @@ function buildStyledWorksheet(
                 $sheet->setCellValue($cellCoord, "=SUM({$colLetter}{$startData}:{$colLetter}{$endData})");
                 $cellStyle->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
 
-                if (str_contains(mb_strtolower($hName), 'บาท') || str_contains(mb_strtolower($hName), 'ยอด') || str_contains(mb_strtolower($hName), 'รายได้') || str_contains(mb_strtolower($hName), 'มูลค่า')) {
+                if (
+                    str_contains(mb_strtolower($hName), 'บาท') ||
+                    str_contains(mb_strtolower($hName), 'ยอด') ||
+                    str_contains(mb_strtolower($hName), 'รายได้') ||
+                    str_contains(mb_strtolower($hName), 'มูลค่า')
+                ) {
                     $cellStyle->getNumberFormat()->setFormatCode('#,##0.00');
                 } else {
                     $cellStyle->getNumberFormat()->setFormatCode('#,##0');
@@ -255,8 +342,8 @@ function buildStyledWorksheet(
             'borders' => [
                 'top' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => '94A3B8']],
                 'bottom' => ['borderStyle' => Border::BORDER_DOUBLE, 'color' => ['rgb' => '475569']],
-                'allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => 'CBD5E1']],
-            ],
+                'allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => 'CBD5E1']]
+            ]
         ];
         $sheet->getStyle("A{$currentRow}:{$lastColLetter}{$currentRow}")->applyFromArray($summaryBorders);
     }
@@ -284,7 +371,7 @@ function sendXlsx(Spreadsheet $spreadsheet, string $filename): void
 
     $writer = new Xlsx($spreadsheet);
     $writer->save('php://output');
-    exit;
+    exit();
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -371,7 +458,7 @@ if ($type === 'stock') {
 // 3. ส่งออกสรุปยอดขายรายเดือน (Revenue Summary Export - Multi Sheets)
 // ─────────────────────────────────────────────────────────────────────────────
 if ($type === 'summary') {
-    $year = (int)($_GET['year'] ?? date('Y'));
+    $year = (int) ($_GET['year'] ?? date('Y'));
 
     // ส่วนที่ 1: สรุปรายเดือน
     $stmtMonthly = $pdo->prepare("
@@ -419,8 +506,7 @@ if ($type === 'summary') {
         ) sub
         ORDER BY mo
     ");
-    $stmtMonthly->execute([$sellerType, $sellerId, $year,
-                           $sellerType, $sellerId, $year]);
+    $stmtMonthly->execute([$sellerType, $sellerId, $year, $sellerType, $sellerId, $year]);
     $monthlyRows = $stmtMonthly->fetchAll(PDO::FETCH_ASSOC);
 
     // ส่วนที่ 2: รายละเอียดหนังสือแต่ละเล่ม
@@ -470,7 +556,15 @@ if ($type === 'summary') {
         "รายงานสรุปยอดขายรายเดือน ปี {$year}",
         "{$sellerLabel}: {$sellerName}  ·  วันที่ออกรายงาน: " . date('d/m/Y H:i'),
         $monthlyRows,
-        ['จำนวนออเดอร์', 'จำนวนเล่มที่ขาย', 'ยอดขายรวม (บาท)', "ค่า GP หักออก {$gpPercent}% (บาท)", 'รายได้สุทธิ (บาท)', 'ครั้งที่ถูกคืนสินค้า', 'มูลค่าคืนเงิน (บาท)']
+        [
+            'จำนวนออเดอร์',
+            'จำนวนเล่มที่ขาย',
+            'ยอดขายรวม (บาท)',
+            "ค่า GP หักออก {$gpPercent}% (บาท)",
+            'รายได้สุทธิ (บาท)',
+            'ครั้งที่ถูกคืนสินค้า',
+            'มูลค่าคืนเงิน (บาท)'
+        ]
     );
 
     // ── Sheet 2: รายละเอียดหนังสือ ──────────────────────────────────────────
@@ -494,47 +588,65 @@ if ($type === 'summary') {
 // 4. ส่งออก Statement กระเป๋าเงิน (Wonwan Wallet Statement Export)
 // ─────────────────────────────────────────────────────────────────────────────
 if (in_array($type, ['statement', 'wallet_statement', 'wallet_earnings', 'wallet_withdrawals'], true)) {
-    $isUserScope = (($_GET['scope'] ?? '') === 'user') || str_starts_with($type, 'user_wallet');
+    $isUserScope = ($_GET['scope'] ?? '') === 'user' || str_starts_with($type, 'user_wallet');
 
     if ($isUserScope) {
         $wSellerType = 'user';
-        $wSellerId   = $userId;
-        $uStmt = $pdo->prepare('SELECT user_id id, COALESCE(NULLIF(display_name,""), email) name, email FROM users WHERE user_id=? LIMIT 1');
+        $wSellerId = $userId;
+        $uStmt = $pdo->prepare(
+            'SELECT user_id id, COALESCE(NULLIF(display_name,""), email) name, email FROM users WHERE user_id=? LIMIT 1'
+        );
         $uStmt->execute([$userId]);
         $uRow = $uStmt->fetch(PDO::FETCH_ASSOC);
-        $wOwnerName = $uRow ? (string)$uRow['name'] : (string)$seller['name'];
+        $wOwnerName = $uRow ? (string) $uRow['name'] : (string) $seller['name'];
         $wOwnerLabel = 'เจ้าของบัญชี (ผู้ใช้)';
     } else {
         $wSellerType = $sellerType;
-        $wSellerId   = $sellerId;
-        $wOwnerName  = $sellerName;
+        $wSellerId = $sellerId;
+        $wOwnerName = $sellerName;
         $wOwnerLabel = $sellerLabel;
     }
 
     // Ensure wallet exists
-    $pdo->prepare("INSERT IGNORE INTO vendor_wallets (seller_type, seller_id) VALUES (?, ?)")->execute([$wSellerType, $wSellerId]);
-    $wStmt = $pdo->prepare("SELECT * FROM vendor_wallets WHERE seller_type = ? AND seller_id = ? LIMIT 1");
+    $pdo->prepare('INSERT IGNORE INTO vendor_wallets (seller_type, seller_id) VALUES (?, ?)')->execute([
+        $wSellerType,
+        $wSellerId
+    ]);
+    $wStmt = $pdo->prepare('SELECT * FROM vendor_wallets WHERE seller_type = ? AND seller_id = ? LIMIT 1');
     $wStmt->execute([$wSellerType, $wSellerId]);
     $wallet = $wStmt->fetch(PDO::FETCH_ASSOC);
-    $walletId = (int)($wallet['wallet_id'] ?? 0);
-    $availableBalance = (float)($wallet['available_balance'] ?? 0);
-    $pendingBalance   = (float)($wallet['pending_withdrawal_balance'] ?? 0);
+    $walletId = (int) ($wallet['wallet_id'] ?? 0);
+    $availableBalance = (float) ($wallet['available_balance'] ?? 0);
+    $pendingBalance = (float) ($wallet['pending_withdrawal_balance'] ?? 0);
 
     // ตัวกรองช่วงเวลา
-    $days = (int)($_GET['days'] ?? 0);
+    $days = (int) ($_GET['days'] ?? 0);
     $dateCondition = '';
     $periodLabel = 'ข้อมูลทั้งหมด (All Time)';
     if ($days > 0) {
         $dateCondition = " AND t.created_at >= DATE_SUB(NOW(), INTERVAL {$days} DAY)";
         $periodLabel = "{$days} วันล่าสุด";
     } elseif (!empty($_GET['year'])) {
-        $y = (int)$_GET['year'];
+        $y = (int) $_GET['year'];
         $dateCondition = " AND YEAR(t.created_at) = {$y}";
         $periodLabel = "ประจำปี {$y}";
         if (!empty($_GET['month'])) {
-            $m = (int)$_GET['month'];
+            $m = (int) $_GET['month'];
             $dateCondition .= " AND MONTH(t.created_at) = {$m}";
-            $monthNames = [1=>'มกราคม',2=>'กุมภาพันธ์',3=>'มีนาคม',4=>'เมษายน',5=>'พฤษภาคม',6=>'มิถุนายน',7=>'กรกฎาคม',8=>'สิงหาคม',9=>'กันยายน',10=>'ตุลาคม',11=>'พฤศจิกายน',12=>'ธันวาคม'];
+            $monthNames = [
+                1 => 'มกราคม',
+                2 => 'กุมภาพันธ์',
+                3 => 'มีนาคม',
+                4 => 'เมษายน',
+                5 => 'พฤษภาคม',
+                6 => 'มิถุนายน',
+                7 => 'กรกฎาคม',
+                8 => 'สิงหาคม',
+                9 => 'กันยายน',
+                10 => 'ตุลาคม',
+                11 => 'พฤศจิกายน',
+                12 => 'ธันวาคม'
+            ];
             $periodLabel .= ' เดือน' . ($monthNames[$m] ?? $m);
         }
     }
@@ -568,61 +680,83 @@ if (in_array($type, ['statement', 'wallet_statement', 'wallet_earnings', 'wallet
     $rowsSheet1 = [];
     foreach ($rawAll as $tx) {
         $txDate = date('d/m/Y H:i', strtotime($tx['created_at']));
-        $typeStr = $tx['type'] === 'EARNING' ? 'รายได้จากยอดขาย' : ($tx['type'] === 'REFUND' ? 'เงินคืนเข้ากระเป๋า' : 'ถอนเงินเข้าบัญชี');
-        
+        $typeStr =
+            $tx['type'] === 'EARNING'
+                ? 'รายได้จากยอดขาย'
+                : ($tx['type'] === 'REFUND'
+                    ? 'เงินคืนเข้ากระเป๋า'
+                    : 'ถอนเงินเข้าบัญชี');
+
         if ($tx['type'] === 'WITHDRAWAL') {
-            $refCode = 'WD-' . date('Ymd', strtotime($tx['created_at'])) . '-' . str_pad($tx['transaction_id'], 4, '0', STR_PAD_LEFT);
+            $refCode =
+                'WD-' .
+                date('Ymd', strtotime($tx['created_at'])) .
+                '-' .
+                str_pad($tx['transaction_id'], 4, '0', STR_PAD_LEFT);
         } elseif ($tx['type'] === 'EARNING') {
-            $refCode = 'EARN-' . date('Ymd', strtotime($tx['created_at'])) . '-' . str_pad($tx['transaction_id'], 4, '0', STR_PAD_LEFT);
+            $refCode =
+                'EARN-' .
+                date('Ymd', strtotime($tx['created_at'])) .
+                '-' .
+                str_pad($tx['transaction_id'], 4, '0', STR_PAD_LEFT);
         } elseif ($tx['type'] === 'REFUND') {
-            $refCode = 'REF-' . date('Ymd', strtotime($tx['created_at'])) . '-' . str_pad($tx['transaction_id'], 4, '0', STR_PAD_LEFT);
+            $refCode =
+                'REF-' .
+                date('Ymd', strtotime($tx['created_at'])) .
+                '-' .
+                str_pad($tx['transaction_id'], 4, '0', STR_PAD_LEFT);
         } else {
             $refCode = 'TX-' . str_pad($tx['transaction_id'], 6, '0', STR_PAD_LEFT);
         }
 
         $orderNo = '-';
         if (!empty($tx['order_number'])) {
-            $orderNo = str_starts_with($tx['order_number'], 'EXC-FEE-') ? formatExchangeOrderId((int)explode('-', $tx['order_number'])[2]) : '#' . $tx['order_number'];
+            $orderNo = str_starts_with($tx['order_number'], 'EXC-FEE-')
+                ? formatExchangeOrderId((int) explode('-', $tx['order_number'])[2])
+                : '#' . $tx['order_number'];
         }
 
-        $inAmount  = in_array($tx['type'], ['EARNING', 'REFUND'], true) ? (float)$tx['amount'] : 0.00;
-        $outAmount = ($tx['type'] === 'WITHDRAWAL') ? (float)$tx['amount'] : 0.00;
+        $inAmount = in_array($tx['type'], ['EARNING', 'REFUND'], true) ? (float) $tx['amount'] : 0.0;
+        $outAmount = $tx['type'] === 'WITHDRAWAL' ? (float) $tx['amount'] : 0.0;
 
         $statusStr = 'รอดำเนินการ';
-        if ($tx['status'] === 'SUCCESS') $statusStr = 'สำเร็จ';
-        elseif (in_array($tx['status'], ['FAILED', 'REJECTED'], true)) $statusStr = 'ล้มเหลว';
+        if ($tx['status'] === 'SUCCESS') {
+            $statusStr = 'สำเร็จ';
+        } elseif (in_array($tx['status'], ['FAILED', 'REJECTED'], true)) {
+            $statusStr = 'ล้มเหลว';
+        }
 
         $detailStr = '-';
         if ($tx['type'] === 'EARNING') {
             $bTitle = $tx['book_title'] ?: 'หนังสือ';
             $sub = number_format($tx['subtotal'] ?? 0, 2);
-            $gp  = number_format($tx['gp_amount'] ?? 0, 2);
+            $gp = number_format($tx['gp_amount'] ?? 0, 2);
             $shp = number_format($tx['shipping_fee'] ?? 0, 2);
             $detailStr = "📖 {$bTitle} (ยอดขาย ฿{$sub}, ค่าบริการ ฿{$gp}, ค่าจัดส่ง ฿{$shp})";
         } elseif ($tx['type'] === 'REFUND') {
-            $detailStr = "เงินคืนจากคำสั่งซื้อ " . ($orderNo !== '-' ? $orderNo : '');
+            $detailStr = 'เงินคืนจากคำสั่งซื้อ ' . ($orderNo !== '-' ? $orderNo : '');
         } elseif ($tx['type'] === 'WITHDRAWAL') {
             $bankStr = '';
             if (!empty($tx['bank_account_info'])) {
                 if (preg_match('/ธนาคาร:\s*(.*?)\nชื่อบัญชี:\s*(.*?)\nเลขบัญชี:\s*(.*)/', $tx['bank_account_info'], $bm)) {
                     $bankStr = trim($bm[1]) . ' (' . trim($bm[3]) . ' - ' . trim($bm[2]) . ')';
                 } else {
-                    $bankStr = str_replace("\n", " ", trim($tx['bank_account_info']));
+                    $bankStr = str_replace("\n", ' ', trim($tx['bank_account_info']));
                 }
             }
-            $detailStr = "โอนเข้าบัญชี: " . ($bankStr ?: '-');
+            $detailStr = 'โอนเข้าบัญชี: ' . ($bankStr ?: '-');
         }
 
         $rowsSheet1[] = [
-            'วันที่-เวลา'           => $txDate,
-            'รหัสธุรกรรม'          => $refCode,
-            'ประเภท'               => $typeStr,
-            'เลขคำสั่งซื้อ'          => $orderNo,
+            'วันที่-เวลา' => $txDate,
+            'รหัสธุรกรรม' => $refCode,
+            'ประเภท' => $typeStr,
+            'เลขคำสั่งซื้อ' => $orderNo,
             'ยอดเงินเข้า (+) (บาท)' => $inAmount,
             'ยอดเงินออก (-) (บาท)' => $outAmount,
-            'สถานะ'                => $statusStr,
-            'รายละเอียดธุรกรรม'     => $detailStr,
-            'หมายเหตุ'             => $tx['note'] ?: '-',
+            'สถานะ' => $statusStr,
+            'รายละเอียดธุรกรรม' => $detailStr,
+            'หมายเหตุ' => $tx['note'] ?: '-'
         ];
     }
 
@@ -652,23 +786,29 @@ if (in_array($type, ['statement', 'wallet_statement', 'wallet_earnings', 'wallet
 
     $rowsSheet2 = [];
     foreach ($rawEarn as $tx) {
-        $orderNo = str_starts_with($tx['order_number'], 'EXC-FEE-') ? formatExchangeOrderId((int)explode('-', $tx['order_number'])[2]) : '#' . $tx['order_number'];
-        
+        $orderNo = str_starts_with($tx['order_number'], 'EXC-FEE-')
+            ? formatExchangeOrderId((int) explode('-', $tx['order_number'])[2])
+            : '#' . $tx['order_number'];
+
         $shipStatusStr = 'รอจัดส่ง';
-        if ($tx['shipping_status'] === 'delivered') $shipStatusStr = 'ส่งถึงแล้ว';
-        elseif ($tx['shipping_status'] === 'shipped') $shipStatusStr = 'จัดส่งแล้ว';
-        elseif ($tx['shipping_status'] === 'packing') $shipStatusStr = 'กำลังเตรียม';
+        if ($tx['shipping_status'] === 'delivered') {
+            $shipStatusStr = 'ส่งถึงแล้ว';
+        } elseif ($tx['shipping_status'] === 'shipped') {
+            $shipStatusStr = 'จัดส่งแล้ว';
+        } elseif ($tx['shipping_status'] === 'packing') {
+            $shipStatusStr = 'กำลังเตรียม';
+        }
 
         $rowsSheet2[] = [
-            'วันที่บันทึกรายได้'           => date('d/m/Y H:i', strtotime($tx['created_at'])),
-            'เลขคำสั่งซื้อ'                => $orderNo,
-            'ชื่อหนังสือ'                 => $tx['book_title'] ?: 'หนังสือ',
-            'ลูกค้า'                     => $tx['buyer_name'],
-            'ยอดขายสินค้า (บาท)'          => (float)($tx['subtotal'] ?? 0),
-            'ค่าจัดส่งได้รับ (บาท)'        => (float)($tx['shipping_fee'] ?? 0),
-            'หักค่าบริการ GP (บาท)'       => (float)($tx['gp_amount'] ?? 0),
-            'รายได้สุทธิเข้ากระเป๋า (บาท)' => (float)$tx['net_payout'],
-            'สถานะจัดส่ง'                 => $shipStatusStr,
+            'วันที่บันทึกรายได้' => date('d/m/Y H:i', strtotime($tx['created_at'])),
+            'เลขคำสั่งซื้อ' => $orderNo,
+            'ชื่อหนังสือ' => $tx['book_title'] ?: 'หนังสือ',
+            'ลูกค้า' => $tx['buyer_name'],
+            'ยอดขายสินค้า (บาท)' => (float) ($tx['subtotal'] ?? 0),
+            'ค่าจัดส่งได้รับ (บาท)' => (float) ($tx['shipping_fee'] ?? 0),
+            'หักค่าบริการ GP (บาท)' => (float) ($tx['gp_amount'] ?? 0),
+            'รายได้สุทธิเข้ากระเป๋า (บาท)' => (float) $tx['net_payout'],
+            'สถานะจัดส่ง' => $shipStatusStr
         ];
     }
 
@@ -691,30 +831,39 @@ if (in_array($type, ['statement', 'wallet_statement', 'wallet_earnings', 'wallet
 
     $rowsSheet3 = [];
     foreach ($rawWd as $tx) {
-        $refCode = 'WD-' . date('Ymd', strtotime($tx['created_at'])) . '-' . str_pad($tx['transaction_id'], 4, '0', STR_PAD_LEFT);
-        $bankName = '-'; $accName = '-'; $accNo = '-';
+        $refCode =
+            'WD-' .
+            date('Ymd', strtotime($tx['created_at'])) .
+            '-' .
+            str_pad($tx['transaction_id'], 4, '0', STR_PAD_LEFT);
+        $bankName = '-';
+        $accName = '-';
+        $accNo = '-';
         if (!empty($tx['bank_account_info'])) {
             if (preg_match('/ธนาคาร:\s*(.*?)\nชื่อบัญชี:\s*(.*?)\nเลขบัญชี:\s*(.*)/', $tx['bank_account_info'], $bm)) {
                 $bankName = trim($bm[1]);
-                $accName  = trim($bm[2]);
-                $accNo    = trim($bm[3]);
+                $accName = trim($bm[2]);
+                $accNo = trim($bm[3]);
             }
         }
 
         $statusStr = 'รอดำเนินการ';
-        if ($tx['status'] === 'SUCCESS') $statusStr = 'สำเร็จ';
-        elseif (in_array($tx['status'], ['FAILED', 'REJECTED'], true)) $statusStr = 'ล้มเหลว';
+        if ($tx['status'] === 'SUCCESS') {
+            $statusStr = 'สำเร็จ';
+        } elseif (in_array($tx['status'], ['FAILED', 'REJECTED'], true)) {
+            $statusStr = 'ล้มเหลว';
+        }
 
         $rowsSheet3[] = [
-            'วันที่ขอถอน'             => date('d/m/Y H:i', strtotime($tx['created_at'])),
-            'รหัสธุรกรรม'            => $refCode,
-            'ธนาคาร'                 => $bankName,
-            'เลขที่บัญชี'             => $accNo,
-            'ชื่อเจ้าของบัญชี'         => $accName,
-            'ยอดเงินที่ขอถอน (บาท)'   => (float)$tx['amount'],
-            'ค่าธรรมเนียมถอน (บาท)'   => 0.00,
-            'ยอดโอนสุทธิ (บาท)'       => (float)$tx['amount'],
-            'สถานะการโอน'             => $statusStr,
+            'วันที่ขอถอน' => date('d/m/Y H:i', strtotime($tx['created_at'])),
+            'รหัสธุรกรรม' => $refCode,
+            'ธนาคาร' => $bankName,
+            'เลขที่บัญชี' => $accNo,
+            'ชื่อเจ้าของบัญชี' => $accName,
+            'ยอดเงินที่ขอถอน (บาท)' => (float) $tx['amount'],
+            'ค่าธรรมเนียมถอน (บาท)' => 0.0,
+            'ยอดโอนสุทธิ (บาท)' => (float) $tx['amount'],
+            'สถานะการโอน' => $statusStr
         ];
     }
 
@@ -756,7 +905,10 @@ if (in_array($type, ['statement', 'wallet_statement', 'wallet_earnings', 'wallet
     buildStyledWorksheet(
         $sheet1,
         'ใบแจ้งยอดธุรกรรม Wonwan Wallet Statement',
-        "{$wOwnerLabel}: {$wOwnerName}  ·  ยอดเงินพร้อมถอน: ฿" . number_format($availableBalance, 2) . "  ·  {$periodLabel}  ·  วันที่ออกรายงาน: " . date('d/m/Y H:i'),
+        "{$wOwnerLabel}: {$wOwnerName}  ·  ยอดเงินพร้อมถอน: ฿" .
+            number_format($availableBalance, 2) .
+            "  ·  {$periodLabel}  ·  วันที่ออกรายงาน: " .
+            date('d/m/Y H:i'),
         $rowsSheet1,
         ['ยอดเงินเข้า (+) (บาท)', 'ยอดเงินออก (-) (บาท)']
     );

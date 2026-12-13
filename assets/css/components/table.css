@@ -4,23 +4,74 @@
    - ww-table-wrap ให้ตารางเลื่อนซ้าย-ขวาได้บนจอเล็ก
    - ww-table--stack: บนมือถือแสดงแต่ละแถวเป็นการ์ด (ใส่ data-label="ชื่อคอลัมน์" ที่ <td>)
    ========================================================== */
-.ww-table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--card-bg); }
-.ww-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.ww-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    background: var(--card-bg);
+}
+.ww-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+}
 .ww-table th,
-.ww-table td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--border-color); vertical-align: middle; }
-.ww-table th { background: var(--gray-50); color: var(--text-muted); font-weight: var(--weight-medium); font-size: var(--text-xs); white-space: nowrap; }
-.ww-table tbody tr:last-child td { border-bottom: 0; }
-.ww-table tbody tr:hover { background: var(--primary-50); }
-.ww-table .is-num { text-align: right; font-variant-numeric: tabular-nums; }
-.ww-table .is-actions { text-align: right; white-space: nowrap; }
+.ww-table td {
+    padding: 12px 16px;
+    text-align: left;
+    border-bottom: 1px solid var(--border-color);
+    vertical-align: middle;
+}
+.ww-table th {
+    background: var(--gray-50);
+    color: var(--text-muted);
+    font-weight: var(--weight-medium);
+    font-size: var(--text-xs);
+    white-space: nowrap;
+}
+.ww-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+.ww-table tbody tr:hover {
+    background: var(--primary-50);
+}
+.ww-table .is-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+.ww-table .is-actions {
+    text-align: right;
+    white-space: nowrap;
+}
 
 @media (max-width: 768px) {
-    .ww-table--stack thead { display: none; }
+    .ww-table--stack thead {
+        display: none;
+    }
     .ww-table--stack,
     .ww-table--stack tbody,
     .ww-table--stack tr,
-    .ww-table--stack td { display: block; width: 100%; }
-    .ww-table--stack tr { padding: var(--space-3) 0; border-bottom: 1px solid var(--border-color); }
-    .ww-table--stack td { display: flex; justify-content: space-between; gap: var(--space-3); padding: 6px 16px; border: 0; text-align: right; }
-    .ww-table--stack td::before { content: attr(data-label); color: var(--text-muted); text-align: left; font-size: var(--text-xs); }
+    .ww-table--stack td {
+        display: block;
+        width: 100%;
+    }
+    .ww-table--stack tr {
+        padding: var(--space-3) 0;
+        border-bottom: 1px solid var(--border-color);
+    }
+    .ww-table--stack td {
+        display: flex;
+        justify-content: space-between;
+        gap: var(--space-3);
+        padding: 6px 16px;
+        border: 0;
+        text-align: right;
+    }
+    .ww-table--stack td::before {
+        content: attr(data-label);
+        color: var(--text-muted);
+        text-align: left;
+        font-size: var(--text-xs);
+    }
 }

@@ -3,7 +3,13 @@
    WANAWAN LIVE SUPPORT FLOATING WIDGET STYLES
    ======================================================== */
 #wanawan-live-chat-root {
-    font-family: 'Prompt', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family:
+        "Prompt",
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        Roboto,
+        sans-serif;
     position: fixed;
     bottom: 24px;
     right: 24px;
@@ -12,7 +18,7 @@
 
 /* Reopen Pill (when mascot is dismissed) */
 .wanawan-reopen-pill {
-    background: linear-gradient(135deg, #b05467, #C97B8B);
+    background: linear-gradient(135deg, #b05467, #c97b8b);
     color: #fff;
     padding: 8px 16px;
     border-radius: 50px;
@@ -55,7 +61,7 @@
     font-size: 11px;
     font-weight: bold;
     cursor: pointer;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
     transition: all 0.2s ease;
     z-index: 10;
 }
@@ -73,7 +79,9 @@
     border-radius: 50%;
     background: #ffffff;
     padding: 2px;
-    box-shadow: 0 10px 28px rgba(201, 123, 139, 0.32), 0 4px 12px rgba(0, 0, 0, 0.1);
+    box-shadow:
+        0 10px 28px rgba(201, 123, 139, 0.32),
+        0 4px 12px rgba(0, 0, 0, 0.1);
     cursor: pointer;
     transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
     position: relative;
@@ -85,8 +93,10 @@
 }
 .wanawan-mascot-badge:hover {
     transform: translateY(-5px) scale(1.06);
-    box-shadow: 0 14px 34px rgba(201, 123, 139, 0.45), 0 6px 16px rgba(0, 0, 0, 0.12);
-    border-color: #C97B8B;
+    box-shadow:
+        0 14px 34px rgba(201, 123, 139, 0.45),
+        0 6px 16px rgba(0, 0, 0, 0.12);
+    border-color: #c97b8b;
 }
 .wanawan-mascot-img {
     width: 100%;
@@ -112,9 +122,15 @@
     animation: wanawanPulse 2s infinite;
 }
 @keyframes wanawanPulse {
-    0% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.6); }
-    70% { box-shadow: 0 0 0 8px rgba(76, 175, 80, 0); }
-    100% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0); }
+    0% {
+        box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.6);
+    }
+    70% {
+        box-shadow: 0 0 0 8px rgba(76, 175, 80, 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(76, 175, 80, 0);
+    }
 }
 
 /* Unread Badge */
@@ -137,8 +153,12 @@
     animation: wanawanBounce 1s infinite alternate;
 }
 @keyframes wanawanBounce {
-    from { transform: translateY(0); }
-    to { transform: translateY(-3px); }
+    from {
+        transform: translateY(0);
+    }
+    to {
+        transform: translateY(-3px);
+    }
 }
 
 /* Tooltip */
@@ -156,7 +176,7 @@
     transform: translateY(-5px);
     transition: all 0.2s ease;
     pointer-events: none;
-    box-shadow: 0 3px 10px rgba(0,0,0,0.15);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.15);
 }
 .wanawan-floating-container:hover .wanawan-mascot-tooltip {
     opacity: 1;
@@ -176,7 +196,9 @@
     max-height: calc(100vh - 48px);
     background: #ffffff;
     border-radius: 22px;
-    box-shadow: 0 16px 45px rgba(0, 0, 0, 0.18), 0 4px 16px rgba(0, 0, 0, 0.08);
+    box-shadow:
+        0 16px 45px rgba(0, 0, 0, 0.18),
+        0 4px 16px rgba(0, 0, 0, 0.08);
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -185,19 +207,25 @@
     z-index: 1000000;
 }
 @keyframes wanawanSlideUp {
-    from { opacity: 0; transform: translateY(30px) scale(0.95); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
+    from {
+        opacity: 0;
+        transform: translateY(30px) scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
 }
 
 /* Chat Header */
 .wanawan-chat-header {
-    background: linear-gradient(135deg, #87384a, #C97B8B 60%, #e28fa0);
+    background: linear-gradient(135deg, #87384a, #c97b8b 60%, #e28fa0);
     color: #ffffff;
     padding: 16px 18px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
 }
 .wanawan-chat-header-info {
     display: flex;
@@ -289,7 +317,9 @@
     flex-shrink: 0;
 }
 @keyframes wanawanSpin {
-    to { transform: rotate(360deg); }
+    to {
+        transform: rotate(360deg);
+    }
 }
 .wanawan-queue-info strong {
     display: block;
@@ -313,7 +343,7 @@
     cursor: pointer;
     white-space: nowrap;
     transition: all 0.2s ease;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
     flex-shrink: 0;
 }
 .wanawan-btn-cancel-queue:hover {
@@ -420,8 +450,14 @@
     animation: wanawanFadeIn 0.25s ease;
 }
 @keyframes wanawanFadeIn {
-    from { opacity: 0; transform: translateY(6px); }
-    to { opacity: 1; transform: translateY(0); }
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 .wanawan-msg-sender {
@@ -454,7 +490,7 @@
     color: #6d4c41;
 }
 .wanawan-msg-user .wanawan-msg-text {
-    background: linear-gradient(135deg, #b05467, #C97B8B);
+    background: linear-gradient(135deg, #b05467, #c97b8b);
     color: #ffffff;
     border-bottom-right-radius: 4px;
     box-shadow: 0 2px 8px rgba(201, 123, 139, 0.2);
@@ -478,7 +514,7 @@
     color: #2c3e50;
     border: 1px solid #e0e0e0;
     border-bottom-left-radius: 4px;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
 }
 .wanawan-bot-escalate-wrap {
     margin-top: 10px;
@@ -577,7 +613,7 @@
     line-height: 1.4;
 }
 .wanawan-btn-restart-chat {
-    background: linear-gradient(135deg, #b05467, #C97B8B);
+    background: linear-gradient(135deg, #b05467, #c97b8b);
     color: #ffffff;
     border: none;
     border-radius: 20px;
@@ -663,7 +699,7 @@
     background: #fdfdfd;
 }
 .wanawan-chat-input:focus {
-    border-color: #C97B8B;
+    border-color: #c97b8b;
     background: #ffffff;
     box-shadow: 0 0 0 3px rgba(201, 123, 139, 0.15);
 }
@@ -671,7 +707,7 @@
     width: 42px;
     height: 42px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #b05467, #C97B8B);
+    background: linear-gradient(135deg, #b05467, #c97b8b);
     color: #ffffff;
     border: none;
     display: flex;

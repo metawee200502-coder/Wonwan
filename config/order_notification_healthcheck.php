@@ -2,16 +2,20 @@
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
-    exit;
+    exit();
 }
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/order_notifications.php';
-$order = $pdo->query('SELECT order_id,user_id,order_number FROM orders ORDER BY order_id DESC LIMIT 1')->fetch(PDO::FETCH_ASSOC);
+$order = $pdo
+    ->query('SELECT order_id,user_id,order_number FROM orders ORDER BY order_id DESC LIMIT 1')
+    ->fetch(PDO::FETCH_ASSOC);
 if (!$order) {
     fwrite(STDERR, "latest_order=missing\n");
     exit(1);
 }
-$user = $pdo->prepare("SELECT email,COALESCE(NULLIF(display_name,''),email) display_name,notify_preference,line_user_id FROM users WHERE user_id=?");
+$user = $pdo->prepare(
+    "SELECT email,COALESCE(NULLIF(display_name,''),email) display_name,notify_preference,line_user_id FROM users WHERE user_id=?"
+);
 $user->execute([(int) $order['user_id']]);
 $settings = $user->fetch(PDO::FETCH_ASSOC);
 echo 'preference=' . ($settings['notify_preference'] ?? '') . PHP_EOL;

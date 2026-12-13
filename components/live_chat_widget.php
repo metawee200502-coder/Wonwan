@@ -7,9 +7,10 @@ define('WANAWAN_LIVE_CHAT_WIDGET_LOADED', true);
 
 $currentUserName = $_SESSION['display_name'] ?? ($_SESSION['name'] ?? 'ผู้ใช้งาน');
 $currentUserRole = $_SESSION['role'] ?? 'guest';
-$isSuperAdmin = ($currentUserRole === 'super_admin');
+$isSuperAdmin = $currentUserRole === 'super_admin';
 $isSeller = in_array($currentUserRole, ['shop_admin', 'publisher_admin'], true);
 ?>
+
 <!-- Wanawan Live Support Floating Widget -->
 <div id="wanawan-live-chat-root">
     <!-- Re-open pill (shown if floating mascot is dismissed) -->
@@ -17,14 +18,12 @@ $isSeller = in_array($currentUserRole, ['shop_admin', 'publisher_admin'], true);
         <span class="wanawan-reopen-icon">💬</span>
         <span>ช่วยเหลือ / แชทสด</span>
     </div>
-
     <!-- Floating Circular Mascot Widget -->
     <div id="wanawan-floating-widget" class="wanawan-floating-container">
         <!-- Close (X) button on top of mascot -->
         <button class="wanawan-mascot-dismiss" onclick="event.stopPropagation(); wanawanChat.dismissMascot();" title="ปิดปุ่มช่วยเหลือ" aria-label="ปิด">
             ✕
         </button>
-
         <!-- Circular Mascot Badge -->
         <div class="wanawan-mascot-badge" onclick="wanawanChat.toggleChat()">
             <img src="/assets/image/nong_pink_support.jpg" alt="น้องพิงค์ ดูแลด้วยใจ" class="wanawan-mascot-img" onerror="this.src='/assets/image/minilogo.png'">
@@ -35,7 +34,6 @@ $isSeller = in_array($currentUserRole, ['shop_admin', 'publisher_admin'], true);
             <?= $isSeller ? 'น้องพิงค์ • ช่วยเหลือร้านค้า & ติดต่อ Super Admin' : 'น้องพิงค์ • ดูแลด้วยใจ พร้อมรับฟัง' ?>
         </div>
     </div>
-
     <!-- Live Chat Modal Window -->
     <div id="wanawan-chat-modal" class="wanawan-chat-window" style="display: none;">
         <!-- Header -->
@@ -58,7 +56,6 @@ $isSeller = in_array($currentUserRole, ['shop_admin', 'publisher_admin'], true);
                 </button>
             </div>
         </div>
-
         <!-- Queue Banner (Dynamic) -->
         <div id="wanawan-queue-banner" class="wanawan-queue-banner" style="display: none;">
             <div class="wanawan-queue-spinner"></div>
@@ -70,7 +67,6 @@ $isSeller = in_array($currentUserRole, ['shop_admin', 'publisher_admin'], true);
                 ✕ ยกเลิกคิว
             </button>
         </div>
-
         <!-- Super Admin Connected Announcement Banner -->
         <div id="wanawan-admin-connected-banner" class="wanawan-admin-connected-banner" style="display: none;">
             <div class="wanawan-admin-shield">🛡️</div>
@@ -79,13 +75,13 @@ $isSeller = in_array($currentUserRole, ['shop_admin', 'publisher_admin'], true);
                 <p>เจ้าหน้าที่เข้าร่วมห้องสนทนาเรียบร้อยแล้ว สอบถามได้เลยครับ</p>
             </div>
         </div>
-
         <!-- Suggested FAQ Chips -->
         <div class="wanawan-faq-chips" id="wanawan-faq-container">
             <button class="wanawan-chip wanawan-chip-admin" onclick="wanawanChat.requestAdmin()">
                 ⭐ คุยกับ Super Admin
             </button>
             <?php if ($isSeller): ?>
+
                 <button class="wanawan-chip" onclick="wanawanChat.sendQuick('ข้อมูลเกี่ยวกับเว็บวนวรรณ')">
                     🌿 เกี่ยวกับเว็บวนวรรณ
                 </button>
@@ -108,6 +104,7 @@ $isSeller = in_array($currentUserRole, ['shop_admin', 'publisher_admin'], true);
                     📍 ที่อยู่ส่งคืนสินค้า
                 </button>
             <?php else: ?>
+
                 <button class="wanawan-chip" onclick="wanawanChat.sendQuick('เว็บวนวรรณคืออะไร')">
                     🌿 วนวรรณคืออะไร
                 </button>
@@ -133,15 +130,13 @@ $isSeller = in_array($currentUserRole, ['shop_admin', 'publisher_admin'], true);
                     ⏰ เวลาทำการ/ติดต่อเว็บ
                 </button>
             <?php endif; ?>
+
         </div>
-
-
         <!-- Message List -->
         <div class="wanawan-chat-body" id="wanawan-chat-messages">
             <!-- Messages populated via JS -->
             <div class="wanawan-chat-loading">กำลังโหลดข้อความ...</div>
         </div>
-
         <!-- Footer / Input Area -->
         <div class="wanawan-chat-footer">
             <div class="wanawan-chat-actions-bar">
@@ -165,12 +160,11 @@ $isSeller = in_array($currentUserRole, ['shop_admin', 'publisher_admin'], true);
         </div>
     </div>
 </div>
-
 <link rel="stylesheet" href="/assets/css/components/live-chat.css?v=<?= filemtime(__DIR__ . '/../assets/css/components/live-chat.css') ?>">
-
 <script>
-window.wanawanChat = (function() {
-    const apiBase = (window.location.pathname.includes('/wanawan_project') ? '/wanawan_project' : '') + '/api/live_support_api.php';
+window.wanawanChat = (function () {
+    const apiBase =
+        (window.location.pathname.includes('/wanawan_project') ? '/wanawan_project' : '') + '/api/live_support_api.php';
     let initPromise = null;
     let isOpen = false;
     let isDismissed = false;
@@ -309,7 +303,7 @@ window.wanawanChat = (function() {
             if (cancelBtn) cancelBtn.style.display = 'inline-flex';
 
             const pos = Math.max(1, queuePosition || 1);
-            const ahead = Math.max(0, queueAhead !== undefined ? queueAhead : (pos - 1));
+            const ahead = Math.max(0, queueAhead !== undefined ? queueAhead : pos - 1);
 
             if (pos <= 1 || ahead <= 0) {
                 text.innerHTML = '<span class="wanawan-status-indicator">⏳</span> รอรับสาย • ถึงคิวของคุณแล้ว (ลำดับที่ 1)';
@@ -318,7 +312,8 @@ window.wanawanChat = (function() {
             } else {
                 text.innerHTML = `<span class="wanawan-status-indicator">⏳</span> รอคิวรับสาย (ลำดับที่ ${pos} • รออีก ${ahead} คิว)`;
                 if (queuePosSpan) queuePosSpan.textContent = `ลำดับที่ ${pos} (รออีก ${ahead} คิวก่อนหน้า)`;
-                if (queueSubtext) queueSubtext.textContent = `มีคิวก่อนหน้าคุณ ${ahead} คิว (คิวทั้งหมด ${queueTotal || pos} คิว) เจ้าหน้าที่จะให้บริการตามลำดับเวลาจริงครับ`;
+                if (queueSubtext)
+                    queueSubtext.textContent = `มีคิวก่อนหน้าคุณ ${ahead} คิว (คิวทั้งหมด ${queueTotal || pos} คิว) เจ้าหน้าที่จะให้บริการตามลำดับเวลาจริงครับ`;
             }
         } else if (chatStatus === 'active' && assignedAdminName) {
             dot.style.background = '#4caf50';
@@ -408,13 +403,16 @@ window.wanawanChat = (function() {
                 `;
             } else {
                 // bot
-                const shouldSuggestAdmin = (chatStatus === 'bot') && (m.suggest_admin || /คุยกับ\s*Super\s*Admin/i.test(m.message_text));
-                const escalateBtnHtml = shouldSuggestAdmin ? `
+                const shouldSuggestAdmin =
+                    chatStatus === 'bot' && (m.suggest_admin || /คุยกับ\s*Super\s*Admin/i.test(m.message_text));
+                const escalateBtnHtml = shouldSuggestAdmin
+                    ? `
                     <div class="wanawan-bot-escalate-wrap">
                         <button type="button" class="wanawan-bot-escalate-btn" onclick="wanawanChat.requestAdmin()">
                             <span>🛎️</span> คุยกับ Super Admin (เข้าคิว)
                         </button>
-                    </div>` : '';
+                    </div>`
+                    : '';
 
                 msgDiv.className = 'wanawan-msg wanawan-msg-bot';
                 msgDiv.innerHTML = `
@@ -461,7 +459,13 @@ window.wanawanChat = (function() {
                     lastMessageId = 0;
                 }
 
-                if (prevStatus !== chatStatus || (chatStatus === 'queued' && (prevQueuePos !== queuePosition || prevQueueAhead !== queueAhead || prevQueueTotal !== queueTotal))) {
+                if (
+                    prevStatus !== chatStatus ||
+                    (chatStatus === 'queued' &&
+                        (prevQueuePos !== queuePosition ||
+                            prevQueueAhead !== queueAhead ||
+                            prevQueueTotal !== queueTotal))
+                ) {
                     updateStatusHeader();
                     if (chatStatus === 'closed') {
                         renderClosedSessionCard();
@@ -491,13 +495,15 @@ window.wanawanChat = (function() {
         }
 
         // Add user bubble optimistically
-        renderMessages([{
-            message_id: lastMessageId + 1,
-            sender_type: 'user',
-            sender_name: 'คุณ',
-            message_text: text,
-            created_at: new Date().toISOString()
-        }]);
+        renderMessages([
+            {
+                message_id: lastMessageId + 1,
+                sender_type: 'user',
+                sender_name: 'คุณ',
+                message_text: text,
+                created_at: new Date().toISOString()
+            }
+        ]);
 
         try {
             const formData = new FormData();
@@ -540,7 +546,7 @@ window.wanawanChat = (function() {
             const res = await fetch(apiBase + '?action=request_admin', { method: 'POST' });
             const data = await res.json();
             if (data.success) {
-                const wasClosed = (chatStatus === 'closed');
+                const wasClosed = chatStatus === 'closed';
                 if (data.session_id) sessionId = data.session_id;
                 chatStatus = data.status;
                 queuePosition = data.queue_position || 1;
@@ -553,13 +559,15 @@ window.wanawanChat = (function() {
                     lastMessageId = 0;
                     renderMessages(data.messages, true);
                 } else if (data.system_message) {
-                    renderMessages([{
-                        message_id: lastMessageId + 1,
-                        sender_type: 'system',
-                        sender_name: 'ระบบวนวรรณ',
-                        message_text: data.system_message,
-                        created_at: new Date().toISOString()
-                    }]);
+                    renderMessages([
+                        {
+                            message_id: lastMessageId + 1,
+                            sender_type: 'system',
+                            sender_name: 'ระบบวนวรรณ',
+                            message_text: data.system_message,
+                            created_at: new Date().toISOString()
+                        }
+                    ]);
                 }
                 playChime();
                 poll();

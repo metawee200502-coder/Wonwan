@@ -7,11 +7,12 @@ $type = $_GET['type'] ?? 'books';
 
 // พิกัดของผู้ใช้ทั่วไป (ไม่ใช่ร้านค้า) มักเป็นที่อยู่บ้าน: ปัดเป็นทศนิยม 2 ตำแหน่ง (ประมาณ 1 กม.)
 // พอสำหรับค้นหาหนังสือใกล้ตัว โดยไม่เปิดเผยตำแหน่งบ้านที่แน่นอน
-function mapDataBlurPersonal(array $rows, string $typeKey): array {
+function mapDataBlurPersonal(array $rows, string $typeKey): array
+{
     foreach ($rows as &$row) {
         if (($row[$typeKey] ?? '') === 'user') {
-            $row['latitude'] = number_format(round((float)$row['latitude'], 2), 2, '.', '');
-            $row['longitude'] = number_format(round((float)$row['longitude'], 2), 2, '.', '');
+            $row['latitude'] = number_format(round((float) $row['latitude'], 2), 2, '.', '');
+            $row['longitude'] = number_format(round((float) $row['longitude'], 2), 2, '.', '');
         }
     }
     unset($row);
@@ -114,7 +115,7 @@ try {
             WHERE b.status = 'available' AND b.seller_lat IS NOT NULL AND b.seller_lng IS NOT NULL
         ");
         $results = mapDataBlurPersonal($stmt->fetchAll(PDO::FETCH_ASSOC), 'seller_type');
-        
+
         // เราควรทำ group หนังสือที่พิกัดเดียวกันหรือเปล่า? (สำหรับ prototype เอาแบบง่ายๆ ก่อน Leaflet มี Spiderfy ถ้าพิกัดทับกัน)
         echo json_encode(['status' => 'success', 'data' => $results]);
     }

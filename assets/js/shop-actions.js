@@ -16,10 +16,15 @@ function createWanawanPopup() {
         .wanawan-popup-cart{border:1px solid #d6958d;background:#d6958d;color:#fff}
     `;
     document.head.appendChild(style);
-    document.body.insertAdjacentHTML('beforeend', `<div class="wanawan-popup-backdrop" id="wanawan-popup"><div class="wanawan-popup"><div class="wanawan-popup-icon">✓</div><h3></h3><p></p><div class="wanawan-popup-actions"><button type="button" class="wanawan-popup-close">เลือกซื้อต่อ</button><a class="wanawan-popup-cart" href="/pages/cart.php">ดูตะกร้าสินค้า</a></div></div></div>`);
+    document.body.insertAdjacentHTML(
+        'beforeend',
+        `<div class="wanawan-popup-backdrop" id="wanawan-popup"><div class="wanawan-popup"><div class="wanawan-popup-icon">✓</div><h3></h3><p></p><div class="wanawan-popup-actions"><button type="button" class="wanawan-popup-close">เลือกซื้อต่อ</button><a class="wanawan-popup-cart" href="/pages/cart.php">ดูตะกร้าสินค้า</a></div></div></div>`
+    );
     const backdrop = document.getElementById('wanawan-popup');
     backdrop.querySelector('.wanawan-popup-close').addEventListener('click', closeWanawanPopup);
-    backdrop.addEventListener('click', event => { if (event.target === backdrop) closeWanawanPopup(); });
+    backdrop.addEventListener('click', event => {
+        if (event.target === backdrop) closeWanawanPopup();
+    });
 }
 
 function showWanawanPopup(title, message, options = {}) {
@@ -43,14 +48,18 @@ function closeWanawanPopup() {
 }
 
 async function wanawanAction(url, payload) {
-    const response = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+    const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    });
     const data = await response.json();
     if (response.status === 401 && data.login_url) {
         showWanawanPopup('กรุณาเข้าสู่ระบบ', data.message || 'เข้าสู่ระบบก่อนทำรายการ', {
-            type:'error',
-            linkHref:data.login_url,
-            linkText:'เข้าสู่ระบบ',
-            closeText:'ปิดหน้าต่าง'
+            type: 'error',
+            linkHref: data.login_url,
+            linkText: 'เข้าสู่ระบบ',
+            closeText: 'ปิดหน้าต่าง'
         });
         throw new Error(data.message);
     }
@@ -58,27 +67,28 @@ async function wanawanAction(url, payload) {
     return data;
 }
 
-window.requireLoginPopup = function(title = 'กรุณาเข้าสู่ระบบ', message = 'เข้าสู่ระบบก่อนทำรายการ') {
+window.requireLoginPopup = function (title = 'กรุณาเข้าสู่ระบบ', message = 'เข้าสู่ระบบก่อนทำรายการ') {
     showWanawanPopup(title, message, {
-        type:'error',
-        linkHref:'/pages/login.php',
-        linkText:'เข้าสู่ระบบ',
-        closeText:'ปิดหน้าต่าง'
+        type: 'error',
+        linkHref: '/pages/login.php',
+        linkText: 'เข้าสู่ระบบ',
+        closeText: 'ปิดหน้าต่าง'
     });
 };
 
-window.addToCart = async function(bookId) {
+window.addToCart = async function (bookId) {
     try {
-        await wanawanAction('/pages/handlers/cart_handler.php', {action:'add', book_id:bookId});
+        await wanawanAction('/pages/handlers/cart_handler.php', { action: 'add', book_id: bookId });
         showWanawanPopup('เพิ่มลงตะกร้าแล้ว', 'หนังสือถูกเพิ่มลงในตะกร้าสินค้าของคุณเรียบร้อยแล้ว');
     } catch (error) {
-        if (error.message !== 'กรุณาเข้าสู่ระบบก่อน') showWanawanPopup('ไม่สามารถเพิ่มสินค้าได้', error.message, {type:'error', showCart:false});
+        if (error.message !== 'กรุณาเข้าสู่ระบบก่อน')
+            showWanawanPopup('ไม่สามารถเพิ่มสินค้าได้', error.message, { type: 'error', showCart: false });
     }
 };
 
-window.buyNow = async function(bookId) {
+window.buyNow = async function (bookId) {
     try {
-        await wanawanAction('/pages/handlers/cart_handler.php', {action:'add', book_id:bookId});
+        await wanawanAction('/pages/handlers/cart_handler.php', { action: 'add', book_id: bookId });
         const checkout = document.createElement('form');
         checkout.method = 'post';
         checkout.action = '/pages/checkout_summary.php';
@@ -90,26 +100,39 @@ window.buyNow = async function(bookId) {
         document.body.appendChild(checkout);
         checkout.submit();
     } catch (error) {
-        if (error.message !== 'กรุณาเข้าสู่ระบบก่อน') showWanawanPopup('ไม่สามารถสั่งซื้อได้', error.message, {type:'error', showCart:false});
+        if (error.message !== 'กรุณาเข้าสู่ระบบก่อน')
+            showWanawanPopup('ไม่สามารถสั่งซื้อได้', error.message, { type: 'error', showCart: false });
     }
 };
 
-window.toggleWishlist = async function(bookId, button, source='book') {
+window.toggleWishlist = async function (bookId, button, source = 'book') {
     try {
-        const data = await wanawanAction('/pages/handlers/wishlist_handler.php', {action:'toggle', book_id:bookId, source});
+        const data = await wanawanAction('/pages/handlers/wishlist_handler.php', {
+            action: 'toggle',
+            book_id: bookId,
+            source
+        });
         button?.classList.toggle('active', data.active);
         button?.setAttribute('aria-label', data.active ? 'นำออกจากรายการโปรด' : 'เพิ่มในรายการโปรด');
         const label = button?.querySelector('.twin-action-label');
         if (label) label.textContent = data.active ? 'อยู่ในรายการโปรด' : 'รายการโปรด';
     } catch (error) {
-        if (error.message !== 'กรุณาเข้าสู่ระบบก่อน') showWanawanPopup('เกิดข้อผิดพลาด', error.message, {type:'error', showCart:false});
+        if (error.message !== 'กรุณาเข้าสู่ระบบก่อน')
+            showWanawanPopup('เกิดข้อผิดพลาด', error.message, { type: 'error', showCart: false });
     }
 };
 
 function rememberCartSelection() {
     const selected = [...document.querySelectorAll('.cart-select')]
         .filter(checkbox => checkbox.checked)
-        .map(checkbox => checkbox.closest('.item')?.querySelector('[onclick*="updateCart"]')?.getAttribute('onclick')?.match(/updateCart\((\d+)/)?.[1])
+        .map(
+            checkbox =>
+                checkbox
+                    .closest('.item')
+                    ?.querySelector('[onclick*="updateCart"]')
+                    ?.getAttribute('onclick')
+                    ?.match(/updateCart\((\d+)/)?.[1]
+        )
         .filter(Boolean);
     sessionStorage.setItem('wanawan-cart-selection', JSON.stringify(selected));
 }
@@ -119,13 +142,21 @@ function restoreCartSelection() {
     if (!saved) return;
     sessionStorage.removeItem('wanawan-cart-selection');
     let selected = [];
-    try { selected = JSON.parse(saved); } catch (_) { return; }
+    try {
+        selected = JSON.parse(saved);
+    } catch (_) {
+        return;
+    }
     const boxes = [...document.querySelectorAll('.cart-select')];
     boxes.forEach(checkbox => {
-        const bookId = checkbox.closest('.item')?.querySelector('[onclick*="updateCart"]')?.getAttribute('onclick')?.match(/updateCart\((\d+)/)?.[1];
+        const bookId = checkbox
+            .closest('.item')
+            ?.querySelector('[onclick*="updateCart"]')
+            ?.getAttribute('onclick')
+            ?.match(/updateCart\((\d+)/)?.[1];
         checkbox.checked = selected.includes(bookId);
     });
-    boxes[0]?.dispatchEvent(new Event('change', {bubbles:true}));
+    boxes[0]?.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
 document.addEventListener('DOMContentLoaded', restoreCartSelection);
@@ -135,14 +166,26 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!checkout) return;
     checkout.addEventListener('click', () => {
         const selected = [...document.querySelectorAll('.cart-select:checked')]
-            .map(checkbox => checkbox.closest('.item')?.querySelector('[onclick*="updateCart"]')?.getAttribute('onclick')?.match(/updateCart\((\d+)/)?.[1])
+            .map(
+                checkbox =>
+                    checkbox
+                        .closest('.item')
+                        ?.querySelector('[onclick*="updateCart"]')
+                        ?.getAttribute('onclick')
+                        ?.match(/updateCart\((\d+)/)?.[1]
+            )
             .filter(Boolean);
         if (!selected.length) return;
         const form = document.createElement('form');
-        form.method = 'post'; form.action = '/pages/checkout_summary.php';
+        form.method = 'post';
+        form.action = '/pages/checkout_summary.php';
         const input = document.createElement('input');
-        input.type = 'hidden'; input.name = 'selected_ids'; input.value = JSON.stringify(selected);
-        form.appendChild(input); document.body.appendChild(form); form.submit();
+        input.type = 'hidden';
+        input.name = 'selected_ids';
+        input.value = JSON.stringify(selected);
+        form.appendChild(input);
+        document.body.appendChild(form);
+        form.submit();
     });
 });
 
@@ -172,6 +215,31 @@ document.addEventListener('DOMContentLoaded', () => {
     setInterval(updateNotificationTimes, 30000);
 });
 
-window.updateCart = async function(bookId, quantity) { try { rememberCartSelection(); await wanawanAction('/pages/handlers/cart_handler.php', {action:'update',book_id:bookId,quantity}); location.reload(); } catch(error) { sessionStorage.removeItem('wanawan-cart-selection'); showWanawanPopup('เกิดข้อผิดพลาด', error.message, {type:'error',showCart:false}); } };
-window.removeCart = async function(bookId) { if(!confirm('นำหนังสือออกจากตะกร้าหรือไม่?')) return; try { await wanawanAction('/pages/handlers/cart_handler.php', {action:'remove',book_id:bookId}); location.reload(); } catch(error) { showWanawanPopup('เกิดข้อผิดพลาด', error.message, {type:'error',showCart:false}); } };
-window.removeWishlist = async function(bookId) { try { await wanawanAction('/pages/handlers/wishlist_handler.php', {action:'add',book_id:bookId,source:'book'}); await wanawanAction('/pages/handlers/cart_handler.php', {action:'remove',book_id:bookId}); location.reload(); } catch(error) { showWanawanPopup('เกิดข้อผิดพลาด', error.message, {type:'error',showCart:false}); } };
+window.updateCart = async function (bookId, quantity) {
+    try {
+        rememberCartSelection();
+        await wanawanAction('/pages/handlers/cart_handler.php', { action: 'update', book_id: bookId, quantity });
+        location.reload();
+    } catch (error) {
+        sessionStorage.removeItem('wanawan-cart-selection');
+        showWanawanPopup('เกิดข้อผิดพลาด', error.message, { type: 'error', showCart: false });
+    }
+};
+window.removeCart = async function (bookId) {
+    if (!confirm('นำหนังสือออกจากตะกร้าหรือไม่?')) return;
+    try {
+        await wanawanAction('/pages/handlers/cart_handler.php', { action: 'remove', book_id: bookId });
+        location.reload();
+    } catch (error) {
+        showWanawanPopup('เกิดข้อผิดพลาด', error.message, { type: 'error', showCart: false });
+    }
+};
+window.removeWishlist = async function (bookId) {
+    try {
+        await wanawanAction('/pages/handlers/wishlist_handler.php', { action: 'add', book_id: bookId, source: 'book' });
+        await wanawanAction('/pages/handlers/cart_handler.php', { action: 'remove', book_id: bookId });
+        location.reload();
+    } catch (error) {
+        showWanawanPopup('เกิดข้อผิดพลาด', error.message, { type: 'error', showCart: false });
+    }
+};

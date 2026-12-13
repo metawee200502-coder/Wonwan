@@ -5,57 +5,140 @@
    จะย้ายไป screens/ หรือ components/ ตอนจัดระเบียบหน้านั้น
    ========================================================== */
 
-.review-btn{display:inline-flex;align-items:center;gap:7px;margin-top:11px;padding:8px 13px;border:1px solid #ead4dc;border-radius:10px;color:#a75d78;background:#fff;text-decoration:none;font-size:13px;font-weight:600;box-shadow:0 2px 8px rgba(95,65,75,.05);transition:border-color .2s,background .2s,transform .2s}.review-btn-icon{width:20px;height:20px;border-radius:7px;display:grid;place-items:center;background:#fae8ee;color:#c76c8d;font-size:11px}.review-btn-arrow{font-size:18px;line-height:1;margin-left:1px;color:#c99aaa}.review-btn:hover{transform:translateY(-1px);border-color:#ddaabe;background:#fff8fa}.review-btn.is-reviewed{color:#66805e;border-color:#d8e5d3;background:#fbfef9}.review-btn.is-reviewed .review-btn-icon{background:#eaf3e7;color:#6d8c63}.btn.order-review-btn{min-width:188px!important;background:#fff!important;border:1px solid #e1b1c1!important;color:#ae607c!important;box-shadow:0 3px 10px rgba(120,80,95,.07)!important}.btn.order-review-btn:hover{background:#fff7fa!important;border-color:#d690aa!important;transform:translateY(-1px)}.seller-store-icon{width:34px;height:34px;display:inline-grid;place-items:center;border-radius:10px;background:#fff3f6;color:#bf6d89;vertical-align:middle;margin-right:9px}.seller-store-icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.review-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 11px;
+    padding: 8px 13px;
+    border: 1px solid #ead4dc;
+    border-radius: 10px;
+    color: #a75d78;
+    background: #fff;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 2px 8px rgba(95, 65, 75, 0.05);
+    transition:
+        border-color 0.2s,
+        background 0.2s,
+        transform 0.2s;
+}
+.review-btn-icon {
+    width: 20px;
+    height: 20px;
+    border-radius: 7px;
+    display: grid;
+    place-items: center;
+    background: #fae8ee;
+    color: #c76c8d;
+    font-size: 11px;
+}
+.review-btn-arrow {
+    font-size: 18px;
+    line-height: 1;
+    margin-left: 1px;
+    color: #c99aaa;
+}
+.review-btn:hover {
+    transform: translateY(-1px);
+    border-color: #ddaabe;
+    background: #fff8fa;
+}
+.review-btn.is-reviewed {
+    color: #66805e;
+    border-color: #d8e5d3;
+    background: #fbfef9;
+}
+.review-btn.is-reviewed .review-btn-icon {
+    background: #eaf3e7;
+    color: #6d8c63;
+}
+.btn.order-review-btn {
+    min-width: 188px !important;
+    background: #fff !important;
+    border: 1px solid #e1b1c1 !important;
+    color: #ae607c !important;
+    box-shadow: 0 3px 10px rgba(120, 80, 95, 0.07) !important;
+}
+.btn.order-review-btn:hover {
+    background: #fff7fa !important;
+    border-color: #d690aa !important;
+    transform: translateY(-1px);
+}
+.seller-store-icon {
+    width: 34px;
+    height: 34px;
+    display: inline-grid;
+    place-items: center;
+    border-radius: 10px;
+    background: #fff3f6;
+    color: #bf6d89;
+    vertical-align: middle;
+    margin-right: 9px;
+}
+.seller-store-icon svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
 
 /* Keep the order review action compact and on one line. */
-.btn.order-review-btn{
-    height:44px!important;
-    padding:0 18px!important;
-    display:inline-flex!important;
-    align-items:center!important;
-    justify-content:center!important;
-    gap:7px!important;
-    white-space:nowrap!important;
-    line-height:1!important;
+.btn.order-review-btn {
+    height: 44px !important;
+    padding: 0 18px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 7px !important;
+    white-space: nowrap !important;
+    line-height: 1 !important;
 }
-.btn.order-review-btn>span{display:inline-block!important;line-height:1!important}
+.btn.order-review-btn > span {
+    display: inline-block !important;
+    line-height: 1 !important;
+}
 
 /* Match the calm per-book review action requested for the order footer. */
-.btn.order-review-btn{
-    min-width:0!important;
-    width:auto!important;
-    height:48px!important;
-    padding:0 15px!important;
-    gap:9px!important;
-    border:1px solid #d7e4d2!important;
-    border-radius:12px!important;
-    background:#fbfef9!important;
-    color:#5e7960!important;
-    box-shadow:0 3px 10px rgba(74,108,76,.07)!important;
-    font-size:14px!important;
-    font-weight:600!important;
+.btn.order-review-btn {
+    min-width: 0 !important;
+    width: auto !important;
+    height: 48px !important;
+    padding: 0 15px !important;
+    gap: 9px !important;
+    border: 1px solid #d7e4d2 !important;
+    border-radius: 12px !important;
+    background: #fbfef9 !important;
+    color: #5e7960 !important;
+    box-shadow: 0 3px 10px rgba(74, 108, 76, 0.07) !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
 }
-.btn.order-review-btn>span{
-    width:25px;
-    height:25px;
-    display:grid!important;
-    place-items:center;
-    border-radius:7px;
-    background:#f9e4ec;
-    color:#c7698c;
-    font-size:13px;
+.btn.order-review-btn > span {
+    width: 25px;
+    height: 25px;
+    display: grid !important;
+    place-items: center;
+    border-radius: 7px;
+    background: #f9e4ec;
+    color: #c7698c;
+    font-size: 13px;
 }
-.btn.order-review-btn::after{
-    content:'›';
-    color:#cb8da4;
-    font-size:22px;
-    line-height:1;
-    margin-left:1px;
+.btn.order-review-btn::after {
+    content: "›";
+    color: #cb8da4;
+    font-size: 22px;
+    line-height: 1;
+    margin-left: 1px;
 }
-.btn.order-review-btn:hover{
-    border-color:#c7d9c1!important;
-    background:#f7fcf4!important;
-    box-shadow:0 5px 13px rgba(74,108,76,.1)!important;
+.btn.order-review-btn:hover {
+    border-color: #c7d9c1 !important;
+    background: #f7fcf4 !important;
+    box-shadow: 0 5px 13px rgba(74, 108, 76, 0.1) !important;
 }
 /* Keep the wishlist shell stable while switching between categories. */
 html:has(body > main.wrap > .head .tabs) {
@@ -143,25 +226,59 @@ body:has(> main.wrap > .head .tabs) > main.wrap > .grid > .empty {
 }
 
 /* Out of Stock UI */
-.is-out-of-stock .book-image { filter: grayscale(100%); opacity: 0.7; }
-.out-of-stock-overlay { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,0.6); color: white; padding: 6px 12px; border-radius: 4px; font-weight: bold; font-size: 14px; z-index: 2; pointer-events: none; }
-.is-out-of-stock-page .book-cover-image { filter: grayscale(100%); }
+.is-out-of-stock .book-image {
+    filter: grayscale(100%);
+    opacity: 0.7;
+}
+.out-of-stock-overlay {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(0, 0, 0, 0.6);
+    color: white;
+    padding: 6px 12px;
+    border-radius: 4px;
+    font-weight: bold;
+    font-size: 14px;
+    z-index: 2;
+    pointer-events: none;
+}
+.is-out-of-stock-page .book-cover-image {
+    filter: grayscale(100%);
+}
 
 /* ==========================================================
    GLOBAL RESPONSIVE OVERRIDE FOR BOOK CARDS 
    ========================================================== */
 /* Tablet (Max 1024px) -> 3 Cards per row */
 @media (max-width: 1024px) {
-    .grid, .used-grid, .seller-grid, .zone-book-grid, .publisher-grid, 
-    .exchange-grid, .books-grid, .recommend-grid, .profile-grid, .book-grid {
+    .grid,
+    .used-grid,
+    .seller-grid,
+    .zone-book-grid,
+    .publisher-grid,
+    .exchange-grid,
+    .books-grid,
+    .recommend-grid,
+    .profile-grid,
+    .book-grid {
         grid-template-columns: repeat(3, 1fr) !important;
     }
 }
 
 /* Mobile (Max 768px) -> 2 Cards per row */
 @media (max-width: 768px) {
-    .grid, .used-grid, .seller-grid, .zone-book-grid, .publisher-grid, 
-    .exchange-grid, .books-grid, .recommend-grid, .profile-grid, .book-grid {
+    .grid,
+    .used-grid,
+    .seller-grid,
+    .zone-book-grid,
+    .publisher-grid,
+    .exchange-grid,
+    .books-grid,
+    .recommend-grid,
+    .profile-grid,
+    .book-grid {
         grid-template-columns: repeat(2, 1fr) !important;
     }
 }

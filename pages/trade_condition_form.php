@@ -2,17 +2,17 @@
 session_start();
 if (empty($_SESSION['user_id'])) {
     header('Location: /pages/login.php?redirect=' . urlencode($_SERVER['REQUEST_URI']));
-    exit;
+    exit();
 }
 require_once __DIR__ . '/../config/config.php';
 
-$userId = (int)$_SESSION['user_id'];
-$requestId = (int)($_GET['request_id'] ?? ($_GET['trade_id'] ?? ($_POST['request_id'] ?? 0)));
-$conversationId = (int)($_GET['conversation_id'] ?? ($_POST['conversation_id'] ?? 0));
+$userId = (int) $_SESSION['user_id'];
+$requestId = (int) ($_GET['request_id'] ?? ($_GET['trade_id'] ?? ($_POST['request_id'] ?? 0)));
+$conversationId = (int) ($_GET['conversation_id'] ?? ($_POST['conversation_id'] ?? 0));
 $isIframe = isset($_GET['iframe']) || isset($_POST['iframe']);
 
 if (!$requestId) {
-    die("Request ID is missing.");
+    die('Request ID is missing.');
 }
 
 // Fetch request info
@@ -35,28 +35,28 @@ $isReadonly = isset($_GET['readonly']) && $_GET['readonly'] == 1;
 
 if (!$request || (!$isAdmin && $request['requester_id'] != $userId && $request['target_owner_id'] != $userId)) {
     http_response_code(403);
-    die("Exchange Request not found or unauthorized.");
+    die('Exchange Request not found or unauthorized.');
 }
 
 if (!$request) {
     http_response_code(403);
-    die("Exchange Request not found or unauthorized.");
+    die('Exchange Request not found or unauthorized.');
 }
 
 // Determine roles
-$isRequester = ($request['requester_id'] == $userId);
+$isRequester = $request['requester_id'] == $userId;
 $partnerId = $isRequester ? $request['target_owner_id'] : $request['requester_id'];
 
-$myBookTitle = $isRequester ? ($request['offer_title'] ?? 'สินค้าที่เสนอ') : $request['target_title'];
-$partnerBookTitle = $isRequester ? $request['target_title'] : ($request['offer_title'] ?? 'สินค้าที่เสนอ');
+$myBookTitle = $isRequester ? $request['offer_title'] ?? 'สินค้าที่เสนอ' : $request['target_title'];
+$partnerBookTitle = $isRequester ? $request['target_title'] : $request['offer_title'] ?? 'สินค้าที่เสนอ';
 
 // Fetch my form
-$myFormStmt = $pdo->prepare("SELECT * FROM trade_condition_forms WHERE request_id = ? AND owner_id = ?");
+$myFormStmt = $pdo->prepare('SELECT * FROM trade_condition_forms WHERE request_id = ? AND owner_id = ?');
 $myFormStmt->execute([$requestId, $userId]);
 $myForm = $myFormStmt->fetch(PDO::FETCH_ASSOC);
 
 // Fetch partner form
-$partnerFormStmt = $pdo->prepare("SELECT * FROM trade_condition_forms WHERE request_id = ? AND owner_id = ?");
+$partnerFormStmt = $pdo->prepare('SELECT * FROM trade_condition_forms WHERE request_id = ? AND owner_id = ?');
 $partnerFormStmt->execute([$requestId, $partnerId]);
 $partnerForm = $partnerFormStmt->fetch(PDO::FETCH_ASSOC);
 
@@ -67,12 +67,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (isset($_POST['submit_form'])) {
         $defectsDesc = trim($_POST['defects_description'] ?? '');
         $notes = trim($_POST['notes'] ?? '');
-        $requiredDeposit = isset($_POST['required_deposit_amount']) && $_POST['required_deposit_amount'] !== '' ? (float)$_POST['required_deposit_amount'] : null;
-        
+        $requiredDeposit =
+            isset($_POST['required_deposit_amount']) && $_POST['required_deposit_amount'] !== ''
+                ? (float) $_POST['required_deposit_amount']
+                : null;
+
         // Handle file uploads (simplified scaffolding logic)
         $uploadDir = __DIR__ . '/uploads/conditions';
-        if (!is_dir($uploadDir)) mkdir($uploadDir, 0775, true);
-        
+        if (!is_dir($uploadDir)) {
+            mkdir($uploadDir, 0775, true);
+        }
+
         $paths = [];
         $imageFields = ['front_cover', 'back_cover', 'spine'];
         foreach ($imageFields as $field) {
@@ -83,7 +88,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $paths[$field] = "/pages/uploads/conditions/$filename";
             }
         }
-        
+
         $defectUrls = [];
         if (!empty($_FILES['additional_images']['name'][0])) {
             $count = min(3, count($_FILES['additional_images']['name']));
@@ -96,7 +101,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
         }
-        
+
         $defectUrls = [];
         if (!empty($_FILES['additional_images']['name'][0])) {
             $count = min(3, count($_FILES['additional_images']['name']));
@@ -109,18 +114,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
         }
-        
+
         if (empty($paths['front_cover']) || empty($paths['back_cover']) || empty($paths['spine'])) {
             $errors[] = 'กรุณาอัปโหลดรูปภาพให้ครบทั้ง 3 มุม (ปกหน้า, ปกหลัง, สัน)';
         }
 
         if (empty($errors)) {
-            $insertStmt = $pdo->prepare("INSERT INTO trade_condition_forms (request_id, owner_id, front_cover_url, back_cover_url, spine_url, defect_urls, defects_description, notes, required_deposit_amount) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
+            $insertStmt = $pdo->prepare(
+                'INSERT INTO trade_condition_forms (request_id, owner_id, front_cover_url, back_cover_url, spine_url, defect_urls, defects_description, notes, required_deposit_amount) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            );
             $insertStmt->execute([
-                $requestId, 
-                $userId, 
-                $paths['front_cover'], 
-                $paths['back_cover'], 
+                $requestId,
+                $userId,
+                $paths['front_cover'],
+                $paths['back_cover'],
                 $paths['spine'],
                 json_encode($defectUrls),
                 $defectsDesc,
@@ -130,14 +137,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $success = 'บันทึกฟอร์มสภาพหนังสือสำเร็จ!';
             $myFormStmt->execute([$requestId, $userId]);
             $myForm = $myFormStmt->fetch(PDO::FETCH_ASSOC);
-            
+
             // Insert chat message
             if ($conversationId) {
-                $msg = '[CONDITION_FORM_SUBMITTED:'.$userId.']';
-                $pdo->prepare('INSERT INTO chat_messages(conversation_id,sender_user_id,message_text) VALUES(?,?,?)')->execute([$conversationId, $userId, $msg]);
-                $pdo->prepare('UPDATE chat_conversations SET last_message_at=NOW() WHERE conversation_id=?')->execute([$conversationId]);
+                $msg = '[CONDITION_FORM_SUBMITTED:' . $userId . ']';
+                $pdo->prepare(
+                    'INSERT INTO chat_messages(conversation_id,sender_user_id,message_text) VALUES(?,?,?)'
+                )->execute([$conversationId, $userId, $msg]);
+                $pdo->prepare('UPDATE chat_conversations SET last_message_at=NOW() WHERE conversation_id=?')->execute([
+                    $conversationId
+                ]);
             }
-            
+
             // Auto close modal if in iframe
             if ($isIframe) {
                 echo "<script>window.parent.postMessage({action: 'close_condition_modal'}, '*');</script>";
@@ -146,38 +157,46 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (isset($_POST['accept_partner'])) {
         // Accept Partner Form
         if ($partnerForm) {
-            $pdo->prepare("UPDATE trade_condition_forms SET is_accepted_by_partner = 1, accepted_at = NOW() WHERE form_id = ?")->execute([$partnerForm['form_id']]);
+            $pdo->prepare(
+                'UPDATE trade_condition_forms SET is_accepted_by_partner = 1, accepted_at = NOW() WHERE form_id = ?'
+            )->execute([$partnerForm['form_id']]);
             $success = 'คุณได้ยอมรับสภาพหนังสือของอีกฝ่ายแล้ว หากอีกฝ่ายยอมรับเช่นกัน ระบบจะทำการหักเงินมัดจำทันที';
             // Refresh
             $partnerFormStmt->execute([$requestId, $partnerId]);
             $partnerForm = $partnerFormStmt->fetch(PDO::FETCH_ASSOC);
-            
+
             // Insert chat message
             if ($conversationId) {
-                $msg = '[CONDITION_FORM_ACCEPTED:'.$userId.']';
-                $pdo->prepare('INSERT INTO chat_messages(conversation_id,sender_user_id,message_text) VALUES(?,?,?)')->execute([$conversationId, $userId, $msg]);
-                $pdo->prepare('UPDATE chat_conversations SET last_message_at=NOW() WHERE conversation_id=?')->execute([$conversationId]);
+                $msg = '[CONDITION_FORM_ACCEPTED:' . $userId . ']';
+                $pdo->prepare(
+                    'INSERT INTO chat_messages(conversation_id,sender_user_id,message_text) VALUES(?,?,?)'
+                )->execute([$conversationId, $userId, $msg]);
+                $pdo->prepare('UPDATE chat_conversations SET last_message_at=NOW() WHERE conversation_id=?')->execute([
+                    $conversationId
+                ]);
             }
-            
+
             // Trigger API equivalent internally
             if ($myForm && $myForm['is_accepted_by_partner'] && $partnerForm['is_accepted_by_partner']) {
-                $pdo->prepare("UPDATE exchange_requests SET status = 'accepted' WHERE request_id = ?")->execute([$requestId]);
+                $pdo->prepare("UPDATE exchange_requests SET status = 'accepted' WHERE request_id = ?")->execute([
+                    $requestId
+                ]);
             }
         }
     }
 }
-
 ?>
+
 <!DOCTYPE html>
 <html lang="th">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Wonwan Escrow - ยืนยันสภาพสินค้า</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
-    <style>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Wonwan Escrow - ยืนยันสภาพสินค้า</title>
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
+        <style>
         :root {
             --primary: #175564;
             --primary-dark: #2F6E63;
@@ -392,28 +411,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         .info-box h4 { margin: 0 0 10px 0; color: #1E293B; font-size: 16px; }
         .info-box p { margin: 0; color: #64748B; line-height: 1.6; }
     </style>
-</head>
-<body>
-    
-    <div class="navbar">
-        <h2 style="margin:0; color:#FF7B00; font-weight:800; letter-spacing:-0.5px;">Wonwan</h2>
-    </div>
-
-    <div class="container">
-        <div class="header-title">
-            <h1>ยืนยันสภาพสินค้า (Escrow)</h1>
-            <p>ระบบคนกลางเพื่อความปลอดภัยในการแลกเปลี่ยนของคุณ</p>
-            <div class="status-badge">รายการเทรด <?=formatExchangeOrderId($requestId)?> • <?= htmlspecialchars($request['trade_option'] ?: 'ยังไม่ระบุ') ?></div>
+    </head>
+    <body>
+        <div class="navbar">
+            <h2 style="margin:0; color:#FF7B00; font-weight:800; letter-spacing:-0.5px;">Wonwan</h2>
         </div>
+        <div class="container">
+            <div class="header-title">
+                <h1>ยืนยันสภาพสินค้า (Escrow)</h1>
+                <p>ระบบคนกลางเพื่อความปลอดภัยในการแลกเปลี่ยนของคุณ</p>
+                <div class="status-badge">รายการเทรด <?=formatExchangeOrderId($requestId)?> • <?= htmlspecialchars($request['trade_option'] ?: 'ยังไม่ระบุ') ?></div>
+            </div>
+            <?php if ($success): ?>
+                <div class="alert alert-success">✓ <?= htmlspecialchars($success) ?></div>
+            <?php endif; ?>
 
-        <?php if ($success): ?><div class="alert alert-success">✓ <?= htmlspecialchars($success) ?></div><?php endif; ?>
-        <?php if (!empty($errors)): ?><div class="alert alert-error">⚠ <?= implode('<br>', array_map('htmlspecialchars', $errors)) ?></div><?php endif; ?>
+            <?php if (!empty($errors)): ?>
+                <div class="alert alert-error">⚠ <?= implode('<br>', array_map('htmlspecialchars', $errors)) ?></div>
+            <?php endif; ?>
 
-        <?php if ($isAdmin && $isReadonly): ?>
-            <!-- Admin View: Show Both Forms -->
-            <h4 style="text-align:center; color:#8b5266; margin-bottom:20px;">ข้อมูลสภาพหนังสือ (สำหรับส่วนกลางตรวจสอบ)</h4>
-            
-            <?php 
+            <?php if ($isAdmin && $isReadonly): ?>
+
+                <!-- Admin View: Show Both Forms -->
+                <h4 style="text-align:center; color:#8b5266; margin-bottom:20px;">ข้อมูลสภาพหนังสือ (สำหรับส่วนกลางตรวจสอบ)</h4>
+                <?php 
                 // Fetch both forms directly for admin
                 $formsStmt = $pdo->prepare("SELECT * FROM trade_condition_forms WHERE request_id = ? ORDER BY form_id ASC");
                 $formsStmt->execute([$requestId]);
@@ -427,55 +448,58 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $ownerUser = $pdo->query("SELECT display_name, email FROM users WHERE user_id = {$f['owner_id']}")->fetch();
                     $ownerName = !empty($ownerUser['display_name']) ? $ownerUser['display_name'] : ($ownerUser['email'] ?? 'ไม่ระบุชื่อ');
             ?>
-                <div class="form-container" style="margin-bottom:30px; border:2px solid #e2e8f0; border-radius: 12px; overflow:hidden; background:#fff;">
-                    <div style="background:#f8fafc; padding:15px; border-bottom:1px solid #e2e8f0; font-weight:bold; color:#0f172a; font-size:16px;">
+
+                    <div class="form-container" style="margin-bottom:30px; border:2px solid #e2e8f0; border-radius: 12px; overflow:hidden; background:#fff;">
+                        <div style="background:#f8fafc; padding:15px; border-bottom:1px solid #e2e8f0; font-weight:bold; color:#0f172a; font-size:16px;">
                         ฟอร์มสภาพหนังสือของ: <span style="color:#FF7B00;"><?= htmlspecialchars($ownerName) ?></span>
-                    </div>
-                    <div style="padding:20px;">
-                        <div class="upload-grid" style="margin-bottom:20px;">
-                            <?php foreach (['front_cover_url', 'back_cover_url', 'spine_url'] as $idx => $imgField): ?>
-                                <?php if (!empty($f[$imgField])): ?>
-                                    <div class="image-preview-card">
-                                        <img src="<?= htmlspecialchars($f[$imgField]) ?>" class="gallery-image" onclick="openLightbox(this.src)" style="cursor:pointer;">
-                                        <div class="label"><?= ['ปกหน้า', 'ปกหลัง', 'สันหนังสือ'][$idx] ?></div>
-                                    </div>
-                                <?php endif; ?>
-                            <?php endforeach; ?>
-                            <?php 
+                        </div>
+                        <div style="padding:20px;">
+                            <div class="upload-grid" style="margin-bottom:20px;">
+                                <?php foreach (['front_cover_url', 'back_cover_url', 'spine_url'] as $idx => $imgField): ?>
+
+                                    <?php if (!empty($f[$imgField])): ?>
+
+                                        <div class="image-preview-card">
+                                            <img src="<?= htmlspecialchars($f[$imgField]) ?>" class="gallery-image" onclick="openLightbox(this.src)" style="cursor:pointer;">
+                                            <div class="label"><?= ['ปกหน้า', 'ปกหลัง', 'สันหนังสือ'][$idx] ?></div>
+                                        </div>
+                                    <?php endif; ?>
+
+                                <?php endforeach; ?>
+
+                                <?php 
                             $partnerExtras = json_decode($f['defect_urls'] ?? '[]', true) ?: [];
                             foreach($partnerExtras as $idx => $url):
                             ?>
-                            <div class="image-preview-card">
-                                <img src="<?= htmlspecialchars($url) ?>" class="gallery-image" onclick="openLightbox(this.src)" style="cursor:pointer;">
-                                <div class="label">รูปเพิ่มเติม <?= $idx + 1 ?></div>
+
+                                    <div class="image-preview-card">
+                                        <img src="<?= htmlspecialchars($url) ?>" class="gallery-image" onclick="openLightbox(this.src)" style="cursor:pointer;">
+                                        <div class="label">รูปเพิ่มเติม <?= $idx + 1 ?></div>
+                                    </div>
+                                <?php endforeach; ?>
+
                             </div>
-                            <?php endforeach; ?>
-                        </div>
-                        
-                        <div class="info-box" style="margin-top:20px;">
-                            <h4>📍 ตำหนิที่พบ</h4>
-                            <p><?= nl2br(htmlspecialchars($f['defects_description'] ?: 'ไม่มีระบุ')) ?></p>
-                        </div>
-                        
-                        <div class="info-box">
-                            <h4>📌 หมายเหตุเพิ่มเติม</h4>
-                            <p><?= nl2br(htmlspecialchars($f['notes'] ?: '-')) ?></p>
+                            <div class="info-box" style="margin-top:20px;">
+                                <h4>📍 ตำหนิที่พบ</h4>
+                                <p><?= nl2br(htmlspecialchars($f['defects_description'] ?: 'ไม่มีระบุ')) ?></p>
+                            </div>
+                            <div class="info-box">
+                                <h4>📌 หมายเหตุเพิ่มเติม</h4>
+                                <p><?= nl2br(htmlspecialchars($f['notes'] ?: '-')) ?></p>
+                            </div>
                         </div>
                     </div>
-                </div>
-            <?php endforeach; ?>
-            
-            </div>
-            
-            <!-- Lightbox Code -->
-            <div id="imageLightbox" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:99999; justify-content:center; align-items:center; backdrop-filter:blur(5px); flex-direction:column;">
-                <span style="position:absolute; top:20px; right:30px; color:#fff; font-size:40px; font-weight:bold; cursor:pointer; z-index:100000;" onclick="closeLightbox()">&times;</span>
-                <div style="display:flex; align-items:center; justify-content:center; width:100%; height:100%; position:relative;">
+                <?php endforeach; ?>
+
+        </div>
+        <!-- Lightbox Code -->
+        <div id="imageLightbox" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:99999; justify-content:center; align-items:center; backdrop-filter:blur(5px); flex-direction:column;">
+            <span style="position:absolute; top:20px; right:30px; color:#fff; font-size:40px; font-weight:bold; cursor:pointer; z-index:100000;" onclick="closeLightbox()">&times;</span>
+            <div style="display:flex; align-items:center; justify-content:center; width:100%; height:100%; position:relative;">
                     <img id="lightboxImg" src="" style="max-width:85%; max-height:85%; object-fit:contain; border-radius:8px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
                 </div>
-            </div>
-            
-            <script>
+        </div>
+        <script>
             function openLightbox(src) {
                 document.getElementById('lightboxImg').src = src;
                 document.getElementById('imageLightbox').style.display = 'flex';
@@ -484,18 +508,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 document.getElementById('imageLightbox').style.display = 'none';
                 document.getElementById('lightboxImg').src = '';
             }
-            </script>
-        </body>
-        </html>
-        <?php exit; ?>
-        <?php endif; ?>
+        </script>
+    </body>
+</html>
+<?php exit; ?>
 
+<?php endif; ?>
 
-        <?php if ($isAdmin && $isReadonly): ?>
-            <!-- Admin View: Show Both Forms -->
-            <h4 style="text-align:center; color:#8b5266; margin-bottom:20px;">ข้อมูลสภาพหนังสือ (สำหรับส่วนกลางตรวจสอบ)</h4>
-            
-            <?php 
+<?php if ($isAdmin && $isReadonly): ?>
+
+    <!-- Admin View: Show Both Forms -->
+    <h4 style="text-align:center; color:#8b5266; margin-bottom:20px;">ข้อมูลสภาพหนังสือ (สำหรับส่วนกลางตรวจสอบ)</h4>
+    <?php 
                 // Fetch both forms directly for admin
                 $formsStmt = $pdo->prepare("SELECT * FROM trade_condition_forms WHERE request_id = ? ORDER BY form_id ASC");
                 $formsStmt->execute([$requestId]);
@@ -509,249 +533,268 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $ownerUser = $pdo->query("SELECT first_name, last_name, display_name FROM users WHERE user_id = {$f['owner_id']}")->fetch();
                     $ownerName = $ownerUser['display_name'] ?: trim($ownerUser['first_name'] . ' ' . $ownerUser['last_name']);
             ?>
-                <div class="form-container" style="margin-bottom:30px; border:2px solid #e2e8f0; border-radius: 12px; overflow:hidden; background:#fff;">
-                    <div style="background:#f8fafc; padding:15px; border-bottom:1px solid #e2e8f0; font-weight:bold; color:#0f172a; font-size:16px;">
+
+        <div class="form-container" style="margin-bottom:30px; border:2px solid #e2e8f0; border-radius: 12px; overflow:hidden; background:#fff;">
+            <div style="background:#f8fafc; padding:15px; border-bottom:1px solid #e2e8f0; font-weight:bold; color:#0f172a; font-size:16px;">
                         ฟอร์มสภาพหนังสือของ: <span style="color:#FF7B00;"><?= htmlspecialchars($ownerName) ?></span>
-                    </div>
-                    <div style="padding:20px;">
-                        <div class="upload-grid" style="margin-bottom:20px;">
-                            <?php foreach (['front_cover_url', 'back_cover_url', 'spine_url'] as $idx => $imgField): ?>
-                                <?php if (!empty($f[$imgField])): ?>
-                                    <div class="image-preview-card">
-                                        <img src="<?= htmlspecialchars($f[$imgField]) ?>" class="gallery-image" onclick="openLightbox(this.src)" style="cursor:pointer;">
-                                        <div class="label"><?= ['ปกหน้า', 'ปกหลัง', 'สันหนังสือ'][$idx] ?></div>
-                                    </div>
-                                <?php endif; ?>
-                            <?php endforeach; ?>
-                            <?php 
+            </div>
+            <div style="padding:20px;">
+                <div class="upload-grid" style="margin-bottom:20px;">
+                    <?php foreach (['front_cover_url', 'back_cover_url', 'spine_url'] as $idx => $imgField): ?>
+
+                        <?php if (!empty($f[$imgField])): ?>
+
+                            <div class="image-preview-card">
+                                <img src="<?= htmlspecialchars($f[$imgField]) ?>" class="gallery-image" onclick="openLightbox(this.src)" style="cursor:pointer;">
+                                <div class="label"><?= ['ปกหน้า', 'ปกหลัง', 'สันหนังสือ'][$idx] ?></div>
+                            </div>
+                        <?php endif; ?>
+
+                    <?php endforeach; ?>
+
+                    <?php 
                             $partnerExtras = json_decode($f['defect_urls'] ?? '[]', true) ?: [];
                             foreach($partnerExtras as $idx => $url):
                             ?>
-                            <div class="image-preview-card">
-                                <img src="<?= htmlspecialchars($url) ?>" class="gallery-image" onclick="openLightbox(this.src)" style="cursor:pointer;">
-                                <div class="label">รูปเพิ่มเติม <?= $idx + 1 ?></div>
-                            </div>
-                            <?php endforeach; ?>
+
+                        <div class="image-preview-card">
+                            <img src="<?= htmlspecialchars($url) ?>" class="gallery-image" onclick="openLightbox(this.src)" style="cursor:pointer;">
+                            <div class="label">รูปเพิ่มเติม <?= $idx + 1 ?></div>
                         </div>
-                        
-                        <div class="info-box" style="margin-top:20px;">
-                            <h4>📍 ตำหนิที่พบ</h4>
-                            <p><?= nl2br(htmlspecialchars($f['defects_description'] ?: 'ไม่มีระบุ')) ?></p>
-                        </div>
-                        
-                        <div class="info-box">
-                            <h4>📌 หมายเหตุเพิ่มเติม</h4>
-                            <p><?= nl2br(htmlspecialchars($f['notes'] ?: '-')) ?></p>
-                        </div>
-                    </div>
+                    <?php endforeach; ?>
+
                 </div>
-            <?php endforeach; ?>
-            
+                <div class="info-box" style="margin-top:20px;">
+                    <h4>📍 ตำหนิที่พบ</h4>
+                    <p><?= nl2br(htmlspecialchars($f['defects_description'] ?: 'ไม่มีระบุ')) ?></p>
+                </div>
+                <div class="info-box">
+                    <h4>📌 หมายเหตุเพิ่มเติม</h4>
+                    <p><?= nl2br(htmlspecialchars($f['notes'] ?: '-')) ?></p>
+                </div>
             </div>
-            
-            <!-- Lightbox Code -->
-            <div id="imageLightbox" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:99999; justify-content:center; align-items:center; backdrop-filter:blur(5px); flex-direction:column;">
-                <span style="position:absolute; top:20px; right:30px; color:#fff; font-size:40px; font-weight:bold; cursor:pointer; z-index:100000;" onclick="closeLightbox()">&times;</span>
-                <div style="display:flex; align-items:center; justify-content:center; width:100%; height:100%; position:relative;">
+        </div>
+    <?php endforeach; ?>
+
+    </div>
+    <!-- Lightbox Code -->
+    <div id="imageLightbox" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:99999; justify-content:center; align-items:center; backdrop-filter:blur(5px); flex-direction:column;">
+        <span style="position:absolute; top:20px; right:30px; color:#fff; font-size:40px; font-weight:bold; cursor:pointer; z-index:100000;" onclick="closeLightbox()">&times;</span>
+        <div style="display:flex; align-items:center; justify-content:center; width:100%; height:100%; position:relative;">
                     <img id="lightboxImg" src="" style="max-width:85%; max-height:85%; object-fit:contain; border-radius:8px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
                 </div>
-            </div>
-            
-            <script>
-            function openLightbox(src) {
-                document.getElementById('lightboxImg').src = src;
-                document.getElementById('imageLightbox').style.display = 'flex';
-            }
-            function closeLightbox() {
-                document.getElementById('imageLightbox').style.display = 'none';
-                document.getElementById('lightboxImg').src = '';
-            }
-            </script>
-        </body>
-        </html>
-        <?php exit; ?>
+    </div>
+    <script>
+        function openLightbox(src) {
+            document.getElementById('lightboxImg').src = src;
+            document.getElementById('imageLightbox').style.display = 'flex';
+        }
+        function closeLightbox() {
+            document.getElementById('imageLightbox').style.display = 'none';
+            document.getElementById('lightboxImg').src = '';
+        }
+    </script>
+    </body>
+    </html>
+    <?php exit; ?>
+
+<?php endif; ?>
+
+<?php if (!$myForm): ?>
+
+    <!-- 1. กรอกฟอร์มของตัวเอง -->
+    <div class="alert alert-info">
+                <strong>ขั้นตอนที่ 1:</strong> ถ่ายรูปหนังสือ "<?= htmlspecialchars($myBookTitle) ?>" ของคุณเพื่อเป็นหลักฐาน
+    </div>
+    <form method="post" enctype="multipart/form-data">
+        <input type="hidden" name="request_id" value="<?= $requestId ?>">
+                <input type="hidden" name="conversation_id" value="<?= $conversationId ?>">
+        <?php if ($isIframe): ?><input type="hidden" name="iframe" value="1">
         <?php endif; ?>
 
-
-        <?php if (!$myForm): ?>
-            <!-- 1. กรอกฟอร์มของตัวเอง -->
-            <div class="alert alert-info">
-                <strong>ขั้นตอนที่ 1:</strong> ถ่ายรูปหนังสือ "<?= htmlspecialchars($myBookTitle) ?>" ของคุณเพื่อเป็นหลักฐาน
-            </div>
-            
-            <form method="post" enctype="multipart/form-data">
-                <input type="hidden" name="request_id" value="<?= $requestId ?>">
-                <input type="hidden" name="conversation_id" value="<?= $conversationId ?>">
-                <?php if ($isIframe): ?><input type="hidden" name="iframe" value="1"><?php endif; ?>
-                
-                <div class="card-glass">
-                    <h2 class="section-title" style="<?= $isIframe ? 'margin-bottom:10px; font-size:16px;' : '' ?>"><span>1</span> อัปโหลดรูปภาพหลักฐาน</h2>
-                    <div class="upload-grid">
-                        <label class="upload-box">
+        <div class="card-glass">
+            <h2 class="section-title" style="<?= $isIframe ? 'margin-bottom:10px; font-size:16px;' : '' ?>"><span>1</span> อัปโหลดรูปภาพหลักฐาน
+            </h2>
+            <div class="upload-grid">
+                <label class="upload-box">
                             <input type="file" name="front_cover" accept="image/*">
-                            <div class="upload-icon" style="<?= $isIframe ? 'font-size:24px;margin-bottom:5px;' : '' ?>"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:5px; color:var(--primary);"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg></div>
-                            <span style="font-weight:500;<?= $isIframe ? 'font-size:11px;' : '' ?>">ปกหน้า</span>
+                    <div class="upload-icon" style="<?= $isIframe ? 'font-size:24px;margin-bottom:5px;' : '' ?>"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:5px; color:var(--primary);"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+                    </div>
+                    <span style="font-weight:500;<?= $isIframe ? 'font-size:11px;' : '' ?>">ปกหน้า</span>
                             <img src="">
                         </label>
                         <label class="upload-box">
                             <input type="file" name="back_cover" accept="image/*">
-                            <div class="upload-icon" style="<?= $isIframe ? 'font-size:24px;margin-bottom:5px;' : '' ?>"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:5px; color:var(--primary);"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg></div>
-                            <span style="font-weight:500;<?= $isIframe ? 'font-size:11px;' : '' ?>">ปกหลัง</span>
+                    <div class="upload-icon" style="<?= $isIframe ? 'font-size:24px;margin-bottom:5px;' : '' ?>"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:5px; color:var(--primary);"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+                    </div>
+                    <span style="font-weight:500;<?= $isIframe ? 'font-size:11px;' : '' ?>">ปกหลัง</span>
                             <img src="">
                         </label>
                         <label class="upload-box">
                             <input type="file" name="spine" accept="image/*">
-                            <div class="upload-icon" style="<?= $isIframe ? 'font-size:24px;margin-bottom:5px;' : '' ?>"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:5px; color:var(--primary);"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path></svg></div>
-                            <span style="font-weight:500;<?= $isIframe ? 'font-size:11px;' : '' ?>">สันหนังสือ</span>
-                            <img src="">
-                        </label>
-                        <label class="upload-box">
-                            <input type="file" name="additional_images[]" accept="image/*">
-                            <div class="upload-icon" style="<?= $isIframe ? 'font-size:24px;margin-bottom:5px;' : '' ?>"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:5px; color:var(--primary);"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg></div>
-                            <span style="font-weight:500;<?= $isIframe ? 'font-size:11px;' : '' ?>">รูปเพิ่มเติม 1</span>
-                            <img src="">
-                        </label>
-                        <label class="upload-box">
-                            <input type="file" name="additional_images[]" accept="image/*">
-                            <div class="upload-icon" style="<?= $isIframe ? 'font-size:24px;margin-bottom:5px;' : '' ?>"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:5px; color:var(--primary);"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg></div>
-                            <span style="font-weight:500;<?= $isIframe ? 'font-size:11px;' : '' ?>">รูปเพิ่มเติม 2</span>
-                            <img src="">
-                        </label>
-                        <label class="upload-box">
-                            <input type="file" name="additional_images[]" accept="image/*">
-                            <div class="upload-icon" style="<?= $isIframe ? 'font-size:24px;margin-bottom:5px;' : '' ?>"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:5px; color:var(--primary);"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg></div>
-                            <span style="font-weight:500;<?= $isIframe ? 'font-size:11px;' : '' ?>">รูปเพิ่มเติม 3</span>
-                            <img src="">
-                        </label>
+                    <div class="upload-icon" style="<?= $isIframe ? 'font-size:24px;margin-bottom:5px;' : '' ?>"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:5px; color:var(--primary);"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path></svg>
                     </div>
-                </div>
-
-                <div class="card-glass">
-                    <h2 class="section-title" style="<?= $isIframe ? 'margin-bottom:10px; font-size:16px;' : '' ?>"><span>2</span> รายละเอียดเพิ่มเติม</h2>
-                    <div style="display:flex; gap:<?= $isIframe ? '10px' : '20px' ?>;">
-                        <div style="flex:1;">
+                    <span style="font-weight:500;<?= $isIframe ? 'font-size:11px;' : '' ?>">สันหนังสือ</span>
+                            <img src="">
+                        </label>
+                        <label class="upload-box">
+                            <input type="file" name="additional_images[]" accept="image/*">
+                    <div class="upload-icon" style="<?= $isIframe ? 'font-size:24px;margin-bottom:5px;' : '' ?>"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:5px; color:var(--primary);"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+                    </div>
+                    <span style="font-weight:500;<?= $isIframe ? 'font-size:11px;' : '' ?>">รูปเพิ่มเติม 1</span>
+                            <img src="">
+                        </label>
+                        <label class="upload-box">
+                            <input type="file" name="additional_images[]" accept="image/*">
+                    <div class="upload-icon" style="<?= $isIframe ? 'font-size:24px;margin-bottom:5px;' : '' ?>"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:5px; color:var(--primary);"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+                    </div>
+                    <span style="font-weight:500;<?= $isIframe ? 'font-size:11px;' : '' ?>">รูปเพิ่มเติม 2</span>
+                            <img src="">
+                        </label>
+                        <label class="upload-box">
+                            <input type="file" name="additional_images[]" accept="image/*">
+                    <div class="upload-icon" style="<?= $isIframe ? 'font-size:24px;margin-bottom:5px;' : '' ?>"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:5px; color:var(--primary);"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+                    </div>
+                    <span style="font-weight:500;<?= $isIframe ? 'font-size:11px;' : '' ?>">รูปเพิ่มเติม 3</span>
+                            <img src="">
+                        </label>
+            </div>
+        </div>
+        <div class="card-glass">
+            <h2 class="section-title" style="<?= $isIframe ? 'margin-bottom:10px; font-size:16px;' : '' ?>"><span>2</span> รายละเอียดเพิ่มเติม
+            </h2>
+            <div style="display:flex; gap:<?= $isIframe ? '10px' : '20px' ?>;">
+                <div style="flex:1;">
                             <label class="form-label" style="<?= $isIframe ? 'font-size:12px;margin-bottom:4px;' : '' ?>">ตำหนิของหนังสือ (ถ้ามี)</label>
                             <textarea name="defects_description" class="form-control" rows="<?= $isIframe ? '2' : '3' ?>" placeholder="รอยยับหน้า 45..."></textarea>
-                        </div>
-                        <div style="flex:1;">
+                </div>
+                <div style="flex:1;">
                             <label class="form-label" style="<?= $isIframe ? 'font-size:12px;margin-bottom:4px;' : '' ?>">หมายเหตุการจัดส่ง</label>
                             <textarea name="notes" class="form-control" rows="<?= $isIframe ? '2' : '3' ?>" placeholder="ห่อบับเบิ้ล..."></textarea>
-                        </div>
-                    </div>
-                    <?php if ($request['trade_option'] === 'direct_escrow'): ?>
-                    <label class="form-label" style="color:#d97706; margin-top: <?= $isIframe ? '5px' : '10px' ?>; <?= $isIframe ? 'font-size:12px; margin-bottom:4px;' : '' ?>">ยอดเงินมัดจำที่คุณต้องการให้อีกฝ่ายโอน (บาท)</label>
-                    <input type="number" name="required_deposit_amount" class="form-control" placeholder="ระบุจำนวนเงิน เช่น 300" min="0" step="1" required style="border-color:#fcd34d; background:#fffbeb; <?= $isIframe ? 'padding:8px;' : '' ?>">
-                    <p style="font-size:11px; color:#92400e; margin-top:2px; margin-bottom:<?= $isIframe ? '0' : '20px' ?>;">* ประเมินจากมูลค่าหนังสือของคุณ เพื่อใช้เป็นหลักประกันความปลอดภัย</p>
-                    <?php endif; ?>
                 </div>
-
-                <?php if (!$isReadonly): ?>
-                <button type="submit" name="submit_form" class="btn btn-primary">บันทึกและส่งให้อีกฝ่ายตรวจสอบ</button>
-                <?php endif; ?>
-            </form>
-        <?php else: ?>
-            <div class="alert alert-success" style="justify-content:center;">
-                ✅ <strong>บันทึกสำเร็จ!</strong> คุณได้ส่งหลักฐานของคุณเรียบร้อยแล้ว
             </div>
+            <?php if ($request['trade_option'] === 'direct_escrow'): ?>
+
+                <label class="form-label" style="color:#d97706; margin-top: <?= $isIframe ? '5px' : '10px' ?>; <?= $isIframe ? 'font-size:12px; margin-bottom:4px;' : '' ?>">ยอดเงินมัดจำที่คุณต้องการให้อีกฝ่ายโอน (บาท)</label>
+                    <input type="number" name="required_deposit_amount" class="form-control" placeholder="ระบุจำนวนเงิน เช่น 300" min="0" step="1" required style="border-color:#fcd34d; background:#fffbeb; <?= $isIframe ? 'padding:8px;' : '' ?>">
+                <p style="font-size:11px; color:#92400e; margin-top:2px; margin-bottom:<?= $isIframe ? '0' : '20px' ?>;">* ประเมินจากมูลค่าหนังสือของคุณ เพื่อใช้เป็นหลักประกันความปลอดภัย</p>
+            <?php endif; ?>
+
+        </div>
+        <?php if (!$isReadonly): ?>
+
+            <button type="submit" name="submit_form" class="btn btn-primary">บันทึกและส่งให้อีกฝ่ายตรวจสอบ</button>
         <?php endif; ?>
 
-        <?php if ($myForm && $partnerForm): ?>
-            <!-- 2. ตรวจสอบฟอร์มของอีกฝ่าย -->
-            <div class="card-glass" style="margin-top: 40px; border: 2px solid rgba(255, 123, 0, 0.2);">
-                <h2 class="section-title" style="color: #175564; justify-content:center; margin-bottom:30px;">
+    </form>
+<?php else: ?>
+
+    <div class="alert alert-success" style="justify-content:center;">
+                ✅ <strong>บันทึกสำเร็จ!</strong> คุณได้ส่งหลักฐานของคุณเรียบร้อยแล้ว
+    </div>
+<?php endif; ?>
+
+<?php if ($myForm && $partnerForm): ?>
+
+    <!-- 2. ตรวจสอบฟอร์มของอีกฝ่าย -->
+    <div class="card-glass" style="margin-top: 40px; border: 2px solid rgba(255, 123, 0, 0.2);">
+        <h2 class="section-title" style="color: #175564; justify-content:center; margin-bottom:30px;">
                     ตรวจสอบหนังสือคู่แลกเปลี่ยน
                 </h2>
-                
-                <h3 style="text-align:center; margin-bottom:25px; color:#334155;">
+        <h3 style="text-align:center; margin-bottom:25px; color:#334155;">
                     "<?= htmlspecialchars($partnerBookTitle) ?>"
                 </h3>
-
-                <div class="upload-grid">
-                    <div class="image-preview-card">
-                        <img src="<?= htmlspecialchars($partnerForm['front_cover_url']) ?>" class="gallery-image" class="gallery-image" onclick="openLightbox(this.src)" style="cursor:pointer;">
-                        <div class="label">ปกหน้า</div>
-                    </div>
-                    <div class="image-preview-card">
-                        <img src="<?= htmlspecialchars($partnerForm['back_cover_url']) ?>" class="gallery-image" class="gallery-image" onclick="openLightbox(this.src)" style="cursor:pointer;">
-                        <div class="label">ปกหลัง</div>
-                    </div>
-                    <div class="image-preview-card">
-                        <img src="<?= htmlspecialchars($partnerForm['spine_url']) ?>" class="gallery-image" class="gallery-image" onclick="openLightbox(this.src)" style="cursor:pointer;">
-                        <div class="label">สันหนังสือ</div>
-                    </div>
-                    <?php 
+        <div class="upload-grid">
+            <div class="image-preview-card">
+                <img src="<?= htmlspecialchars($partnerForm['front_cover_url']) ?>" class="gallery-image" class="gallery-image" onclick="openLightbox(this.src)" style="cursor:pointer;">
+                <div class="label">ปกหน้า</div>
+            </div>
+            <div class="image-preview-card">
+                <img src="<?= htmlspecialchars($partnerForm['back_cover_url']) ?>" class="gallery-image" class="gallery-image" onclick="openLightbox(this.src)" style="cursor:pointer;">
+                <div class="label">ปกหลัง</div>
+            </div>
+            <div class="image-preview-card">
+                <img src="<?= htmlspecialchars($partnerForm['spine_url']) ?>" class="gallery-image" class="gallery-image" onclick="openLightbox(this.src)" style="cursor:pointer;">
+                <div class="label">สันหนังสือ</div>
+            </div>
+            <?php 
                     $partnerExtras = json_decode($partnerForm['defect_urls'] ?? '[]', true) ?: [];
                     foreach($partnerExtras as $idx => $url):
                     ?>
-                    <div class="image-preview-card">
-                        <img src="<?= htmlspecialchars($url) ?>" class="gallery-image" class="gallery-image" onclick="openLightbox(this.src)" style="cursor:pointer;">
-                        <div class="label">รูปเพิ่มเติม <?= $idx + 1 ?></div>
-                    </div>
-                    <?php endforeach; ?>
-                </div>
 
-                <div class="info-box">
-                    <h4>📝 ตำหนิที่ผู้ส่งแจ้ง</h4>
-                    <p><?= nl2br(htmlspecialchars($partnerForm['defects_description'] ?: 'ผู้ส่งระบุว่าไม่มีตำหนิ')) ?></p>
+                <div class="image-preview-card">
+                    <img src="<?= htmlspecialchars($url) ?>" class="gallery-image" class="gallery-image" onclick="openLightbox(this.src)" style="cursor:pointer;">
+                    <div class="label">รูปเพิ่มเติม <?= $idx + 1 ?></div>
                 </div>
-                
-                <div class="info-box">
-                    <h4>📌 หมายเหตุเพิ่มเติม</h4>
-                    <p><?= nl2br(htmlspecialchars($partnerForm['notes'] ?: '-')) ?></p>
-                </div>
-                
-                <?php if ($request['trade_option'] === 'direct_escrow' && !empty($partnerForm['required_deposit_amount'])): ?>
-                <div class="info-box" style="background:#fffbeb; border-color:#fde68a;">
-                    <h4 style="color:#d97706;">💰 ยอดเงินมัดจำที่คุณต้องชำระ</h4>
-                    <p style="font-size:18px; font-weight:bold; color:#b45309; margin-top:5px;"><?= number_format($partnerForm['required_deposit_amount'], 2) ?> บาท</p>
-                    <p style="font-size:13px; color:#92400e; margin-top:5px;">(ชำระเงินในขั้นตอนถัดไปในแชท หลังจากกดยอมรับเงื่อนไขนี้)</p>
-                </div>
-                <?php endif; ?>
+            <?php endforeach; ?>
 
-                <?php if (!$partnerForm['is_accepted_by_partner']): ?>
-                    <div class="alert alert-warning" style="margin-top:30px;">
-                        <strong>คำเตือน:</strong> ตรวจสอบรูปภาพอย่างละเอียด หากของจริงที่ได้รับไม่ตรงตามรูปภาพนี้ คุณสามารถเปิดข้อพิพาท (Dispute) เพื่อขอรับเงินมัดจำคืนได้
-                    </div>
-                    <form method="post">
-                        <input type="hidden" name="request_id" value="<?= $requestId ?>">
-                        <input type="hidden" name="conversation_id" value="<?= $conversationId ?>">
-                        <?php if ($isIframe): ?><input type="hidden" name="iframe" value="1"><?php endif; ?>
-                        
-                        <?php if (!$isReadonly): ?>
-                        <button type="submit" name="accept_partner" class="btn btn-success">
-                            ✓ ยอมรับเงื่อนไขและยืนยันการแลกเปลี่ยน
-                        </button>
-                        <?php endif; ?>
-                    </form>
-                <?php else: ?>
-                    <div class="alert alert-success" style="justify-content:center; margin-top:30px;">
-                        ✅ คุณกดยอมรับสภาพหนังสือเล่มนี้แล้ว! ระบบจะทำการล็อคเงินมัดจำเมื่อครบ 2 ฝ่าย
-                    </div>
-                <?php endif; ?>
-            </div>
-        <?php elseif ($myForm && !$partnerForm): ?>
-            <div class="alert alert-warning" style="justify-content:center; margin-top:30px;">
-                ⏳ รอคู่แลกเปลี่ยนกรอกฟอร์มสภาพสินค้า (Escrow) ของตนเอง...
+        </div>
+        <div class="info-box">
+            <h4>📝 ตำหนิที่ผู้ส่งแจ้ง</h4>
+            <p><?= nl2br(htmlspecialchars($partnerForm['defects_description'] ?: 'ผู้ส่งระบุว่าไม่มีตำหนิ')) ?></p>
+        </div>
+        <div class="info-box">
+            <h4>📌 หมายเหตุเพิ่มเติม</h4>
+            <p><?= nl2br(htmlspecialchars($partnerForm['notes'] ?: '-')) ?></p>
+        </div>
+        <?php if ($request['trade_option'] === 'direct_escrow' && !empty($partnerForm['required_deposit_amount'])): ?>
+
+            <div class="info-box" style="background:#fffbeb; border-color:#fde68a;">
+                <h4 style="color:#d97706;">💰 ยอดเงินมัดจำที่คุณต้องชำระ</h4>
+                <p style="font-size:18px; font-weight:bold; color:#b45309; margin-top:5px;"><?= number_format($partnerForm['required_deposit_amount'], 2) ?> บาท</p>
+                <p style="font-size:13px; color:#92400e; margin-top:5px;">(ชำระเงินในขั้นตอนถัดไปในแชท หลังจากกดยอมรับเงื่อนไขนี้)</p>
             </div>
         <?php endif; ?>
 
+        <?php if (!$partnerForm['is_accepted_by_partner']): ?>
+
+            <div class="alert alert-warning" style="margin-top:30px;">
+                        <strong>คำเตือน:</strong> ตรวจสอบรูปภาพอย่างละเอียด หากของจริงที่ได้รับไม่ตรงตามรูปภาพนี้ คุณสามารถเปิดข้อพิพาท (Dispute) เพื่อขอรับเงินมัดจำคืนได้
+            </div>
+            <form method="post">
+                <input type="hidden" name="request_id" value="<?= $requestId ?>">
+                        <input type="hidden" name="conversation_id" value="<?= $conversationId ?>">
+                <?php if ($isIframe): ?><input type="hidden" name="iframe" value="1"><?php endif; ?>
+
+                <?php if (!$isReadonly): ?>
+
+                    <button type="submit" name="accept_partner" class="btn btn-success">
+                            ✓ ยอมรับเงื่อนไขและยืนยันการแลกเปลี่ยน
+                        </button>
+                <?php endif; ?>
+
+            </form>
+        <?php else: ?>
+
+            <div class="alert alert-success" style="justify-content:center; margin-top:30px;">
+                        ✅ คุณกดยอมรับสภาพหนังสือเล่มนี้แล้ว! ระบบจะทำการล็อคเงินมัดจำเมื่อครบ 2 ฝ่าย
+                    </div>
+        <?php endif; ?>
+
     </div>
-    
-    <script>
+<?php elseif ($myForm && !$partnerForm): ?>
+
+    <div class="alert alert-warning" style="justify-content:center; margin-top:30px;">
+                ⏳ รอคู่แลกเปลี่ยนกรอกฟอร์มสภาพสินค้า (Escrow) ของตนเอง...
+            </div>
+<?php endif; ?>
+
+</div>
+<script>
     // Preview images smoothly
     document.querySelectorAll('.upload-box input').forEach(input => {
-        input.addEventListener('change', function() {
+        input.addEventListener('change', function () {
             if (this.files && this.files[0]) {
                 const reader = new FileReader();
                 const img = this.parentElement.querySelector('img');
                 const icon = this.parentElement.querySelector('.upload-icon');
                 const text = this.parentElement.querySelector('span');
-                
-                reader.onload = function(e) {
+
+                reader.onload = function (e) {
                     img.src = e.target.result;
                     img.style.display = 'block';
-                    if(icon) icon.style.display = 'none';
-                    if(text) {
+                    if (icon) icon.style.display = 'none';
+                    if (text) {
                         text.style.position = 'absolute';
                         text.style.bottom = '10px';
                         text.style.background = 'rgba(0,0,0,0.6)';
@@ -761,93 +804,85 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         text.style.fontSize = '12px';
                         text.style.zIndex = '20';
                     }
-                }
+                };
                 reader.readAsDataURL(this.files[0]);
             }
         });
     });
-    </script>
-
-
-
+</script>
 <div id="imageLightbox" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:99999; justify-content:center; align-items:center; backdrop-filter:blur(5px); flex-direction:column;">
     <span style="position:absolute; top:20px; right:30px; color:#fff; font-size:40px; font-weight:bold; cursor:pointer; z-index:100000;" onclick="closeLightbox()">&times;</span>
-    
     <div style="display:flex; align-items:center; justify-content:center; width:100%; height:100%; position:relative;">
         <!-- Left Arrow -->
         <div onclick="prevImage(event)" style="position:absolute; left:20px; width:50px; height:50px; background:rgba(255,255,255,0.2); border-radius:50%; display:flex; justify-content:center; align-items:center; color:#fff; font-size:24px; font-weight:bold; cursor:pointer; user-select:none; z-index:100000; transition:background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.4)'" onmouseout="this.style.background='rgba(255,255,255,0.2)'">
             &#10094;
         </div>
-        
         <img id="lightboxImg" src="" style="max-width:85%; max-height:85%; object-fit:contain; border-radius:8px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
-        
         <!-- Right Arrow -->
         <div onclick="nextImage(event)" style="position:absolute; right:20px; width:50px; height:50px; background:rgba(255,255,255,0.2); border-radius:50%; display:flex; justify-content:center; align-items:center; color:#fff; font-size:24px; font-weight:bold; cursor:pointer; user-select:none; z-index:100000; transition:background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.4)'" onmouseout="this.style.background='rgba(255,255,255,0.2)'">
             &#10095;
         </div>
     </div>
-    
     <div id="lightboxCounter" style="position:absolute; bottom:20px; color:#fff; font-size:16px; font-weight:500;"></div>
 </div>
-
 <script>
-let galleryImages = [];
-let currentImageIndex = 0;
+    let galleryImages = [];
+    let currentImageIndex = 0;
 
-function initGallery() {
-    const imgs = document.querySelectorAll('.gallery-image');
-    galleryImages = Array.from(imgs).map(img => img.src);
-}
-
-function openLightbox(src) {
-    if (galleryImages.length === 0) initGallery();
-    currentImageIndex = galleryImages.indexOf(src);
-    if(currentImageIndex === -1) currentImageIndex = 0;
-    
-    updateLightboxImage();
-    document.getElementById('imageLightbox').style.display = 'flex';
-}
-
-function updateLightboxImage() {
-    if(galleryImages.length === 0) return;
-    document.getElementById('lightboxImg').src = galleryImages[currentImageIndex];
-    document.getElementById('lightboxCounter').innerText = (currentImageIndex + 1) + " / " + galleryImages.length;
-}
-
-function prevImage(e) {
-    e.stopPropagation();
-    if(galleryImages.length === 0) return;
-    currentImageIndex = (currentImageIndex - 1 + galleryImages.length) % galleryImages.length;
-    updateLightboxImage();
-}
-
-function nextImage(e) {
-    e.stopPropagation();
-    if(galleryImages.length === 0) return;
-    currentImageIndex = (currentImageIndex + 1) % galleryImages.length;
-    updateLightboxImage();
-}
-
-function closeLightbox() {
-    document.getElementById('imageLightbox').style.display = 'none';
-    document.getElementById('lightboxImg').src = '';
-}
-
-// Close on background click
-document.getElementById('imageLightbox').addEventListener('click', function(e) {
-    if (e.target === this || e.target.querySelector('#lightboxImg')) {
-        closeLightbox();
+    function initGallery() {
+        const imgs = document.querySelectorAll('.gallery-image');
+        galleryImages = Array.from(imgs).map(img => img.src);
     }
-});
 
-// Keyboard navigation
-document.addEventListener('keydown', function(e) {
-    if (document.getElementById('imageLightbox').style.display === 'flex') {
-        if (e.key === 'ArrowLeft') prevImage(e);
-        if (e.key === 'ArrowRight') nextImage(e);
-        if (e.key === 'Escape') closeLightbox();
+    function openLightbox(src) {
+        if (galleryImages.length === 0) initGallery();
+        currentImageIndex = galleryImages.indexOf(src);
+        if (currentImageIndex === -1) currentImageIndex = 0;
+
+        updateLightboxImage();
+        document.getElementById('imageLightbox').style.display = 'flex';
     }
-});
+
+    function updateLightboxImage() {
+        if (galleryImages.length === 0) return;
+        document.getElementById('lightboxImg').src = galleryImages[currentImageIndex];
+        document.getElementById('lightboxCounter').innerText = currentImageIndex + 1 + ' / ' + galleryImages.length;
+    }
+
+    function prevImage(e) {
+        e.stopPropagation();
+        if (galleryImages.length === 0) return;
+        currentImageIndex = (currentImageIndex - 1 + galleryImages.length) % galleryImages.length;
+        updateLightboxImage();
+    }
+
+    function nextImage(e) {
+        e.stopPropagation();
+        if (galleryImages.length === 0) return;
+        currentImageIndex = (currentImageIndex + 1) % galleryImages.length;
+        updateLightboxImage();
+    }
+
+    function closeLightbox() {
+        document.getElementById('imageLightbox').style.display = 'none';
+        document.getElementById('lightboxImg').src = '';
+    }
+
+    // Close on background click
+    document.getElementById('imageLightbox').addEventListener('click', function (e) {
+        if (e.target === this || e.target.querySelector('#lightboxImg')) {
+            closeLightbox();
+        }
+    });
+
+    // Keyboard navigation
+    document.addEventListener('keydown', function (e) {
+        if (document.getElementById('imageLightbox').style.display === 'flex') {
+            if (e.key === 'ArrowLeft') prevImage(e);
+            if (e.key === 'ArrowRight') nextImage(e);
+            if (e.key === 'Escape') closeLightbox();
+        }
+    });
 </script>
 </body>
 </html>

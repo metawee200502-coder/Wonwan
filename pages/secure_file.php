@@ -11,9 +11,12 @@
  *     ทีมงานร้าน/สำนักพิมพ์เจ้าของเอกสาร, คู่แลกเปลี่ยนของคำขอแลกเปลี่ยน
  */
 require_once __DIR__ . '/../config/config.php';
-if (session_status() === PHP_SESSION_NONE) session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
-function secureFileDeny(int $code): void {
+function secureFileDeny(int $code): void
+{
     http_response_code($code);
     header('Content-Type: text/plain; charset=UTF-8');
     header('Cache-Control: private, no-store');
@@ -23,41 +26,58 @@ function secureFileDeny(int $code): void {
 // โฟลเดอร์ที่ป้องกัน (URL prefix => โฟลเดอร์จริง)
 $root = dirname(__DIR__);
 $protected = [
-    'pages/uploads/id_documents/'          => $root . '/pages/uploads/id_documents',
-    'pages/uploads/payment_slips/'         => $root . '/pages/uploads/payment_slips',
-    'pages/uploads/payments/'              => $root . '/pages/uploads/payments',
-    'uploads/id_documents/'                => $root . '/uploads/id_documents',
-    'uploads/payments/'                    => $root . '/uploads/payments',
-    'uploads/publisher_documents/'         => $root . '/uploads/publisher_documents',
+    'pages/uploads/id_documents/' => $root . '/pages/uploads/id_documents',
+    'pages/uploads/payment_slips/' => $root . '/pages/uploads/payment_slips',
+    'pages/uploads/payments/' => $root . '/pages/uploads/payments',
+    'uploads/id_documents/' => $root . '/uploads/id_documents',
+    'uploads/payments/' => $root . '/uploads/payments',
+    'uploads/publisher_documents/' => $root . '/uploads/publisher_documents',
     'process/uploads/publisher_documents/' => $root . '/process/uploads/publisher_documents',
     // รูปในแชท รูปหลักฐานคืนสินค้า/ข้อพิพาท และรูปตรวจ QC
-    'pages/uploads/chat/'                  => $root . '/pages/uploads/chat',
-    'pages/uploads/returns/'               => $root . '/pages/uploads/returns',
-    'pages/uploads/qc/'                    => $root . '/pages/uploads/qc',
-    'uploads/returns/'                     => $root . '/uploads/returns',
-    'uploads/qc/'                          => $root . '/uploads/qc',
-    'uploads/disputes/'                    => $root . '/uploads/disputes',
+    'pages/uploads/chat/' => $root . '/pages/uploads/chat',
+    'pages/uploads/returns/' => $root . '/pages/uploads/returns',
+    'pages/uploads/qc/' => $root . '/pages/uploads/qc',
+    'uploads/returns/' => $root . '/uploads/returns',
+    'uploads/qc/' => $root . '/uploads/qc',
+    'uploads/disputes/' => $root . '/uploads/disputes'
 ];
 
 // ต้องล็อกอินก่อน (ตรวจก่อนดูว่ามีไฟล์หรือไม่ เพื่อไม่บอกใบ้ว่าไฟล์มีอยู่จริง)
-if (empty($_SESSION['user_id'])) secureFileDeny(403);
+if (empty($_SESSION['user_id'])) {
+    secureFileDeny(403);
+}
 
-$requested = ltrim(str_replace('\\', '/', rawurldecode((string)parse_url((string)($_GET['p'] ?? ''), PHP_URL_PATH))), '/');
+$requested = ltrim(
+    str_replace('\\', '/', rawurldecode((string) parse_url((string) ($_GET['p'] ?? ''), PHP_URL_PATH))),
+    '/'
+);
 $dir = null;
 foreach ($protected as $prefix => $path) {
-    if (str_starts_with($requested, $prefix)) { $dir = $path; break; }
+    if (str_starts_with($requested, $prefix)) {
+        $dir = $path;
+        break;
+    }
 }
 $name = basename($requested);
-if ($dir === null || $name === '' || $name[0] === '.' || !preg_match('/^[A-Za-z0-9._-]+$/', $name)) secureFileDeny(404);
+if ($dir === null || $name === '' || $name[0] === '.' || !preg_match('/^[A-Za-z0-9._-]+$/', $name)) {
+    secureFileDeny(404);
+}
 
 $realDir = realpath($dir);
 $realFile = realpath($dir . '/' . $name);
-if ($realDir === false || $realFile === false || !is_file($realFile) || dirname($realFile) !== $realDir) secureFileDeny(404);
+if ($realDir === false || $realFile === false || !is_file($realFile) || dirname($realFile) !== $realDir) {
+    secureFileDeny(404);
+}
 
-function secureFileAllowed(PDO $pdo, string $name): bool {
-    if (($_SESSION['role'] ?? '') === 'super_admin') return true;
-    if (!is_numeric($_SESSION['user_id'] ?? null)) return false;
-    $uid = (int)$_SESSION['user_id'];
+function secureFileAllowed(PDO $pdo, string $name): bool
+{
+    if (($_SESSION['role'] ?? '') === 'super_admin') {
+        return true;
+    }
+    if (!is_numeric($_SESSION['user_id'] ?? null)) {
+        return false;
+    }
+    $uid = (int) $_SESSION['user_id'];
     $like = '%/' . addcslashes($name, '\\%_');
 
     $checks = [
@@ -106,23 +126,29 @@ function secureFileAllowed(PDO $pdo, string $name): bool {
               OR (r.seller_type = 'publisher' AND r.seller_id IN (SELECT publisher_id FROM publisher_staff WHERE user_id = :u)))
           LIMIT 1",
         // รูปหลักฐานข้อพิพาทออเดอร์: ผู้เปิดข้อพิพาท (แอดมินผ่านเงื่อนไขด้านบนแล้ว)
-        "SELECT 1 FROM disputes d WHERE d.proof_image LIKE :f AND d.user_id = :u LIMIT 1",
+        'SELECT 1 FROM disputes d WHERE d.proof_image LIKE :f AND d.user_id = :u LIMIT 1',
         // รูปตรวจ QC: คู่แลกเปลี่ยนของคำขอนั้น (photo_urls เก็บเป็น JSON array)
         "SELECT 1 FROM admin_qc_reports q
            JOIN exchange_requests er ON er.request_id = q.request_id
            JOIN exchanges e ON e.exchange_id = er.exchange_id
            LEFT JOIN exchanges oe ON oe.exchange_id = er.offered_exchange_id
           WHERE q.photo_urls LIKE :fj
-            AND (q.item_owner_id = :u OR er.requester_id = :u OR e.owner_id = :u OR oe.owner_id = :u) LIMIT 1",
+            AND (q.item_owner_id = :u OR er.requester_id = :u OR e.owner_id = :u OR oe.owner_id = :u) LIMIT 1"
     ];
     foreach ($checks as $sql) {
         try {
             $stmt = $pdo->prepare($sql);
             $params = [':u' => $uid];
-            if (str_contains($sql, ':fj')) $params[':fj'] = '%/' . addcslashes($name, '\\%_') . '"%';
-            if (preg_match('/:f\b/', $sql)) $params[':f'] = $like;
+            if (str_contains($sql, ':fj')) {
+                $params[':fj'] = '%/' . addcslashes($name, '\\%_') . '"%';
+            }
+            if (preg_match('/:f\b/', $sql)) {
+                $params[':f'] = $like;
+            }
             $stmt->execute($params);
-            if ($stmt->fetchColumn()) return true;
+            if ($stmt->fetchColumn()) {
+                return true;
+            }
         } catch (Throwable $e) {
             error_log('[secure_file] ' . $e->getMessage());
         }
@@ -130,7 +156,9 @@ function secureFileAllowed(PDO $pdo, string $name): bool {
     return false;
 }
 
-if (!secureFileAllowed($pdo, $name)) secureFileDeny(403);
+if (!secureFileAllowed($pdo, $name)) {
+    secureFileDeny(403);
+}
 
 $mime = 'application/octet-stream';
 if (function_exists('finfo_open')) {
@@ -139,15 +167,23 @@ if (function_exists('finfo_open')) {
     finfo_close($fi);
 }
 // แสดงในหน้าเว็บได้เฉพาะรูปและ PDF ไฟล์ชนิดอื่นให้ดาวน์โหลด
-$inline = in_array($mime, ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf', 'video/mp4', 'video/webm'], true);
+$inline = in_array(
+    $mime,
+    ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf', 'video/mp4', 'video/webm'],
+    true
+);
 
 header_remove('Pragma');
 header('Content-Type: ' . $mime);
 header('Content-Length: ' . filesize($realFile));
 header('Cache-Control: private, no-store');
 header('X-Content-Type-Options: nosniff');
-header("Content-Security-Policy: default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox");
+header(
+    "Content-Security-Policy: default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox"
+);
 header('Content-Disposition: ' . ($inline ? 'inline' : 'attachment') . '; filename="' . $name . '"');
-while (ob_get_level() > 0) ob_end_clean(); // ส่งไฟล์ตรง ไม่ผ่าน output buffer
+while (ob_get_level() > 0) {
+    ob_end_clean();
+} // ส่งไฟล์ตรง ไม่ผ่าน output buffer
 readfile($realFile);
-exit;
+exit();

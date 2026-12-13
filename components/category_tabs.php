@@ -1,6 +1,6 @@
 <?php
 $catPage = basename($_SERVER['SCRIPT_NAME'] ?? '');
-$catTab  = $_GET['tab'] ?? '';
+$catTab = $_GET['tab'] ?? '';
 
 $allowedPages = ['home.php', 'new_books.php', 'used_books.php', 'exchange_books.php'];
 if (!in_array($catPage, $allowedPages)) {
@@ -8,13 +8,12 @@ if (!in_array($catPage, $allowedPages)) {
 }
 
 // ตรวจสอบหน้าปัจจุบันเพื่อ highlight แท็บ
-$isNew      = ($catPage === 'new_books.php') || (isset($active_zone) && $active_zone === 'new');
-$isUsed     = ($catPage === 'used_books.php') || (isset($active_zone) && $active_zone === 'used');
-$isExchange = ($catPage === 'exchange_books.php') || (isset($active_zone) && $active_zone === 'exchange');
+$isNew = $catPage === 'new_books.php' || (isset($active_zone) && $active_zone === 'new');
+$isUsed = $catPage === 'used_books.php' || (isset($active_zone) && $active_zone === 'used');
+$isExchange = $catPage === 'exchange_books.php' || (isset($active_zone) && $active_zone === 'exchange');
 ?>
 
 <link rel="stylesheet" href="/assets/css/components/category-tabs.css?v=<?= filemtime(__DIR__ . '/../assets/css/components/category-tabs.css') ?>">
-
 <nav class="nav-menu-bar" aria-label="เมนูหลักหน้าแรก">
     <div class="nav-menu-bar__inner">
         <a href="/pages/new_books.php" class="<?= $isNew ? 'active' : '' ?>">

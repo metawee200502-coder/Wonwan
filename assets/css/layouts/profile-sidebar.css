@@ -1,46 +1,210 @@
 /* ย้ายมาจาก <style> ใน components/profile_sidebar.php (ขั้นที่ 2 จัดระเบียบ CSS) */
 
 /* Base/Desktop Layout (min-width: 1025px) */
-.account { width:100%!important; max-width:none!important; margin:0!important; background:#fff; display: flex; }
-.account > .content { width:calc(100% - 285px); max-width:1180px; margin-left:auto!important; margin-right:auto!important; }
+.account {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    background: #fff;
+    display: flex;
+}
+.account > .content {
+    width: calc(100% - 285px);
+    max-width: 1180px;
+    margin-left: auto !important;
+    margin-right: auto !important;
+}
 
 .profile-sidebar {
-    width: 285px; flex: 0 0 285px; border-right: 1px solid #d5ddd0; padding: 22px 20px 40px;
-    background: #fff; align-self: stretch; min-height: calc(100vh - 76px);
-    display: flex; flex-direction: column; position: sticky; top: 100px; overflow-y: auto;
+    width: 285px;
+    flex: 0 0 285px;
+    border-right: 1px solid #d5ddd0;
+    padding: 22px 20px 40px;
+    background: #fff;
+    align-self: stretch;
+    min-height: calc(100vh - 76px);
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 100px;
+    overflow-y: auto;
 }
-.profile-menu { position:relative;display:flex;align-items:center;gap:14px;min-height:66px;padding:0 14px;border-bottom:1px solid #d5ddd0;color:#347083;text-decoration:none;font-size:17px;border-radius:8px 8px 0 0;transition:background .2s,color .2s,padding-left .2s }
-.profile-menu:hover { background:#fdf1ed;color:var(--secondary-color);padding-left:18px }
-.profile-menu.active { font-weight:700;color:var(--secondary-color);background:#f9ebe6 }
-.profile-menu.active:before { content:'';position:absolute;left:0;top:14px;bottom:14px;width:4px;border-radius:4px;background:var(--secondary-color) }
-.profile-menu__icon { width:32px!important;height:32px;flex:0 0 32px;border-radius:9px;display:grid!important;place-items:center;background:rgba(52,112,131,.08);transition:.2s; text-align:center;font-size:23px; }
-.profile-menu__icon svg { width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round }
-.profile-menu:hover .profile-menu__icon, .profile-menu.active .profile-menu__icon { background:#fff;color:var(--secondary-color);box-shadow:0 2px 7px rgba(52,112,131,.12) }
-.profile-menu__badge { margin-left:auto;min-width:22px;height:22px;padding:0 6px;border-radius:20px;display:grid;place-items:center;background:#bd2525;color:#fff;font-size:12px }
-.profile-logout-form { margin:auto 0 0;padding-top:24px; position:sticky; bottom:0; background:#fff; z-index:2; }
-.profile-logout { width:100%;min-height:46px;border:1px solid #c97795;border-radius:9px;background:#fff;color:#a64f70;display:flex;align-items:center;justify-content:center;gap:9px;font:inherit;font-weight:600;cursor:pointer }
-.profile-logout svg { width:20px;height:20px }
-.profile-logout:hover { background:#c97795;color:#fff }
+.profile-menu {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 66px;
+    padding: 0 14px;
+    border-bottom: 1px solid #d5ddd0;
+    color: #347083;
+    text-decoration: none;
+    font-size: 17px;
+    border-radius: 8px 8px 0 0;
+    transition:
+        background 0.2s,
+        color 0.2s,
+        padding-left 0.2s;
+}
+.profile-menu:hover {
+    background: #fdf1ed;
+    color: var(--secondary-color);
+    padding-left: 18px;
+}
+.profile-menu.active {
+    font-weight: 700;
+    color: var(--secondary-color);
+    background: #f9ebe6;
+}
+.profile-menu.active:before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 14px;
+    bottom: 14px;
+    width: 4px;
+    border-radius: 4px;
+    background: var(--secondary-color);
+}
+.profile-menu__icon {
+    width: 32px !important;
+    height: 32px;
+    flex: 0 0 32px;
+    border-radius: 9px;
+    display: grid !important;
+    place-items: center;
+    background: rgba(52, 112, 131, 0.08);
+    transition: 0.2s;
+    text-align: center;
+    font-size: 23px;
+}
+.profile-menu__icon svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.profile-menu:hover .profile-menu__icon,
+.profile-menu.active .profile-menu__icon {
+    background: #fff;
+    color: var(--secondary-color);
+    box-shadow: 0 2px 7px rgba(52, 112, 131, 0.12);
+}
+.profile-menu__badge {
+    margin-left: auto;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 20px;
+    display: grid;
+    place-items: center;
+    background: #bd2525;
+    color: #fff;
+    font-size: 12px;
+}
+.profile-logout-form {
+    margin: auto 0 0;
+    padding-top: 24px;
+    position: sticky;
+    bottom: 0;
+    background: #fff;
+    z-index: 2;
+}
+.profile-logout {
+    width: 100%;
+    min-height: 46px;
+    border: 1px solid #c97795;
+    border-radius: 9px;
+    background: #fff;
+    color: #a64f70;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+.profile-logout svg {
+    width: 20px;
+    height: 20px;
+}
+.profile-logout:hover {
+    background: #c97795;
+    color: #fff;
+}
 
 /* Desktop Dashboard Scroll Lock (min-width: 1201px) */
-@media(min-width: 1201px){
-    .profile-sidebar { position:sticky!important; top:76px!important; height:calc(100vh - 76px)!important; min-height:0!important; align-self:flex-start!important; overflow-y:auto!important; overscroll-behavior:contain }
-    html.account-pane-active, body.account-pane-active { height:100%; overflow:hidden!important }
-    body.account-pane-active > .site-footer { display:none!important }
-    .account.account-pane-shell { height:calc(100vh - var(--account-header-height,76px))!important; min-height:0!important; max-height:none!important; overflow:hidden!important; align-items:stretch!important }
-    .account.account-pane-shell > .profile-sidebar { position:static!important; top:auto!important; height:100%!important; min-height:0!important; align-self:stretch!important; flex:0 0 285px!important }
-    .account.account-pane-shell > main { height:100%!important; min-height:0!important; overflow-y:auto!important; overflow-x:hidden!important; overscroll-behavior:contain; scrollbar-width:none!important; -ms-overflow-style:none!important }
-    .account.account-pane-shell > main::-webkit-scrollbar { display:none!important; width:0!important; height:0!important }
+@media (min-width: 1201px) {
+    .profile-sidebar {
+        position: sticky !important;
+        top: 76px !important;
+        height: calc(100vh - 76px) !important;
+        min-height: 0 !important;
+        align-self: flex-start !important;
+        overflow-y: auto !important;
+        overscroll-behavior: contain;
+    }
+    html.account-pane-active,
+    body.account-pane-active {
+        height: 100%;
+        overflow: hidden !important;
+    }
+    body.account-pane-active > .site-footer {
+        display: none !important;
+    }
+    .account.account-pane-shell {
+        height: calc(100vh - var(--account-header-height, 76px)) !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        overflow: hidden !important;
+        align-items: stretch !important;
+    }
+    .account.account-pane-shell > .profile-sidebar {
+        position: static !important;
+        top: auto !important;
+        height: 100% !important;
+        min-height: 0 !important;
+        align-self: stretch !important;
+        flex: 0 0 285px !important;
+    }
+    .account.account-pane-shell > main {
+        height: 100% !important;
+        min-height: 0 !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        overscroll-behavior: contain;
+        scrollbar-width: none !important;
+        -ms-overflow-style: none !important;
+    }
+    .account.account-pane-shell > main::-webkit-scrollbar {
+        display: none !important;
+        width: 0 !important;
+        height: 0 !important;
+    }
 }
 
 /* Tablet: Hide Sidebar (max-width: 1200px) */
 @media (max-width: 1200px) {
-    .account { display: block !important; }
-    .account > .content { width: 100% !important; max-width: none !important; padding: 30px 40px 80px !important; }
-    .profile-sidebar { display: none !important; }
+    .account {
+        display: block !important;
+    }
+    .account > .content {
+        width: 100% !important;
+        max-width: none !important;
+        padding: 30px 40px 80px !important;
+    }
+    .profile-sidebar {
+        display: none !important;
+    }
 }
 
 /* Mobile (max-width: 768px) */
 @media (max-width: 768px) {
-    .account > .content { padding: 20px 16px 80px !important; }
+    .account > .content {
+        padding: 20px 16px 80px !important;
+    }
 }

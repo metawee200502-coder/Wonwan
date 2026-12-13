@@ -6,8 +6,11 @@ require_once __DIR__ . '/../../config/config.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
-$q = trim((string)($_GET['q'] ?? ''));
-if (mb_strlen($q) < 1) { echo json_encode([]); exit; }
+$q = trim((string) ($_GET['q'] ?? ''));
+if (mb_strlen($q) < 1) {
+    echo json_encode([]);
+    exit();
+}
 
 $like = '%' . $q . '%';
 $results = [];
@@ -43,20 +46,23 @@ try {
     }
 } catch (Throwable $e) {
     echo json_encode([]);
-    exit;
+    exit();
 }
 
-function acImg(?string $v): string { return wanawanImageUrl($v, '/assets/image/minilogo.png', 'books'); }
+function acImg(?string $v): string
+{
+    return wanawanImageUrl($v, '/assets/image/minilogo.png', 'books');
+}
 
 $out = [];
 foreach ($results as $row) {
     $out[] = [
-        'id'     => (int)$row['id'],
-        'title'  => (string)$row['title'],
-        'author' => (string)($row['author'] ?? ''),
-        'image'  => acImg($row['image_cover'] ?? null),
-        'cond'   => (string)$row['cond'],
-        'type'   => (string)$row['type'],
+        'id' => (int) $row['id'],
+        'title' => (string) $row['title'],
+        'author' => (string) ($row['author'] ?? ''),
+        'image' => acImg($row['image_cover'] ?? null),
+        'cond' => (string) $row['cond'],
+        'type' => (string) $row['type']
     ];
 }
 echo json_encode($out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

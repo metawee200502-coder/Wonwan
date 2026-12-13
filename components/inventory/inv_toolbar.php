@@ -1,6 +1,7 @@
 <?php
 // รับ $tab, $status_filter, $sort จาก inventory.php
 ?>
+
 <div class="table-toolbar">
     <a href="?tab=all&status=<?= $status_filter ?>&sort=<?= $sort ?>"
        class="tab-btn <?= $tab==='all'?'active':'' ?>">ทั้งหมด</a>
@@ -9,7 +10,6 @@
     <div class="tab-divider"></div>
     <a href="?tab=used&status=<?= $status_filter ?>&sort=<?= $sort ?>"
        class="tab-btn <?= $tab==='used'?'active':'' ?>">มือสอง</a>
-
     <div class="toolbar-right">
         <!-- Filter สถานะ -->
         <form method="GET" style="display:flex;align-items:center;gap:6px;margin:0;">

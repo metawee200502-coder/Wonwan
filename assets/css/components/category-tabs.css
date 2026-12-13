@@ -21,7 +21,9 @@
     font-weight: 500;
     color: var(--text-dark);
     text-decoration: none;
-    transition: color 0.2s, background-color 0.2s;
+    transition:
+        color 0.2s,
+        background-color 0.2s;
     white-space: nowrap;
 }
 .nav-menu-bar a:hover,
@@ -29,7 +31,9 @@
     color: var(--secondary-color);
     background-color: rgba(201, 123, 139, 0.08);
 }
-.nav-menu-bar a.active { box-shadow: inset 0 -3px 0 var(--secondary-color); }
+.nav-menu-bar a.active {
+    box-shadow: inset 0 -3px 0 var(--secondary-color);
+}
 .nav-menu-bar .nav-ico {
     width: 18px;
     height: 18px;
@@ -50,11 +54,20 @@
         overflow-x: auto;
         scrollbar-width: none;
     }
-    .nav-menu-bar__inner::-webkit-scrollbar { display: none; }
+    .nav-menu-bar__inner::-webkit-scrollbar {
+        display: none;
+    }
     /* ซ่อนบนมือถือตามที่ผู้ใช้ร้องขอในครั้งก่อนหน้า (ใช้ Sidebar แทน) */
-    .nav-menu-bar { display: none; }
+    .nav-menu-bar {
+        display: none;
+    }
 }
 @media (max-width: 520px) {
-    .nav-menu-bar a { padding: 11px 16px; }
-    .nav-menu-bar .nav-ico { width: 16px; height: 16px; }
+    .nav-menu-bar a {
+        padding: 11px 16px;
+    }
+    .nav-menu-bar .nav-ico {
+        width: 16px;
+        height: 16px;
+    }
 }

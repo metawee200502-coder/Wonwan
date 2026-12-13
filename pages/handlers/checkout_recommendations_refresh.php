@@ -11,5 +11,22 @@ $used=(int)($_SESSION['checkout_recommendation_refreshes']??0);if($used>=3){echo
 $recommendations=wanawanCheckoutRecommendations($pdo,(int)$_SESSION['user_id'],$items,4,$used);
 function refreshRecommendationImg(?string $value): ?string { $url = wanawanImageUrl($value, '', 'books'); return $url === '' ? null : $url; }
 ob_start();foreach($recommendations as $book):?>
-<article class="recommend"><?php if($img=refreshRecommendationImg($book['image_cover'])):?><img src="<?=htmlspecialchars($img)?>" alt=""><?php else:?><div class="placeholder"></div><?php endif;?><div><span class="promo"><?=htmlspecialchars($book['promo_label'])?></span><h3><?=htmlspecialchars($book['title'])?></h3><div class="reason"><?=htmlspecialchars($book['ai_reason'])?></div><div class="recommend-price">฿<?=number_format($book['price'],2)?><?php if((float)($book['original_price']??0)>(float)$book['price']):?><span class="old-price">฿<?=number_format($book['original_price'],2)?></span><?php endif;?></div><button type="button" class="add-recommend" data-book-id="<?=$book['book_id']?>">+ เพิ่มในคำสั่งซื้อ</button></div></article>
+
+    <article class="recommend">
+        <?php if($img=refreshRecommendationImg($book['image_cover'])):?>
+            <img src="<?=htmlspecialchars($img)?>" alt="">
+        <?php else:?>
+            <div class="placeholder"></div>
+        <?php endif;?>
+        <div>
+            <span class="promo"><?=htmlspecialchars($book['promo_label'])?></span>
+            <h3><?=htmlspecialchars($book['title'])?></h3>
+            <div class="reason"><?=htmlspecialchars($book['ai_reason'])?></div>
+            <div class="recommend-price">
+                ฿<?=number_format($book['price'],2)?><?php if((float)($book['original_price']??0)>(float)$book['price']):?><span class="old-price">฿<?=number_format($book['original_price'],2)?></span>
+                <?php endif;?>
+            </div>
+            <button type="button" class="add-recommend" data-book-id="<?=$book['book_id']?>">+ เพิ่มในคำสั่งซื้อ</button>
+        </div>
+    </article>
 <?php endforeach;$html=ob_get_clean();echo json_encode(['success'=>true,'html'=>$html,'remaining'=>3-$used],JSON_UNESCAPED_UNICODE);

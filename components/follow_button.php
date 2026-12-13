@@ -1,18 +1,24 @@
 <?php
-if (session_status() !== PHP_SESSION_ACTIVE) session_start();
-if (empty($_SESSION['follow_csrf'])) $_SESSION['follow_csrf'] = bin2hex(random_bytes(24));
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_start();
+}
+if (empty($_SESSION['follow_csrf'])) {
+    $_SESSION['follow_csrf'] = bin2hex(random_bytes(24));
+}
 
-$followType = in_array($follow_type ?? '', ['publisher','shop','user'], true) ? $follow_type : '';
-$followId = (int)($follow_id ?? 0);
-$followViewerId = (int)($_SESSION['user_id'] ?? 0);
+$followType = in_array($follow_type ?? '', ['publisher', 'shop', 'user'], true) ? $follow_type : '';
+$followId = (int) ($follow_id ?? 0);
+$followViewerId = (int) ($_SESSION['user_id'] ?? 0);
 $followOwnProfile = $followType === 'user' && $followId === $followViewerId;
 $followIsActive = false;
 if ($followViewerId && $followType && $followId && !$followOwnProfile) {
-    $followStateStmt = $pdo->prepare('SELECT 1 FROM profile_follows WHERE follower_user_id=? AND target_type=? AND target_id=?');
+    $followStateStmt = $pdo->prepare(
+        'SELECT 1 FROM profile_follows WHERE follower_user_id=? AND target_type=? AND target_id=?'
+    );
     $followStateStmt->execute([$followViewerId, $followType, $followId]);
-    $followIsActive = (bool)$followStateStmt->fetchColumn();
+    $followIsActive = (bool) $followStateStmt->fetchColumn();
 }
-$followCssClass = trim((string)($follow_class ?? ''));
+$followCssClass = trim((string) ($follow_class ?? ''));
 ?>
 <?php if ($followType && $followId && !$followOwnProfile): ?>
 <button type="button"
@@ -40,7 +46,7 @@ document.addEventListener('click', async function (event) {
     try {
         const response = await fetch('/process/follow_profile.php', {
             method: 'POST',
-            headers: {'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'},
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
             body
         });
         const result = await response.json();
@@ -49,19 +55,27 @@ document.addEventListener('click', async function (event) {
             return;
         }
         if (!result.success) throw new Error(result.message || 'ไม่สามารถติดตามได้');
-        document.querySelectorAll(`.js-follow-profile[data-follow-type="${button.dataset.followType}"][data-follow-id="${button.dataset.followId}"]`).forEach((item) => {
-            item.classList.toggle('is-following', result.following);
-            item.setAttribute('aria-pressed', result.following ? 'true' : 'false');
-            item.textContent = result.following ? 'กำลังติดตาม' : 'ติดตาม';
-        });
-        document.querySelectorAll(`[data-followers-type="${button.dataset.followType}"][data-followers-id="${button.dataset.followId}"]`).forEach((item) => {
-            item.textContent = Number(result.followers_count).toLocaleString('th-TH');
-        });
+        document
+            .querySelectorAll(
+                `.js-follow-profile[data-follow-type="${button.dataset.followType}"][data-follow-id="${button.dataset.followId}"]`
+            )
+            .forEach(item => {
+                item.classList.toggle('is-following', result.following);
+                item.setAttribute('aria-pressed', result.following ? 'true' : 'false');
+                item.textContent = result.following ? 'กำลังติดตาม' : 'ติดตาม';
+            });
+        document
+            .querySelectorAll(
+                `[data-followers-type="${button.dataset.followType}"][data-followers-id="${button.dataset.followId}"]`
+            )
+            .forEach(item => {
+                item.textContent = Number(result.followers_count).toLocaleString('th-TH');
+            });
     } catch (error) {
         alert(error.message || 'เกิดข้อผิดพลาด กรุณาลองใหม่');
     } finally {
         button.disabled = false;
     }
 });
-</script>
+    </script>
 <?php endif; ?>

@@ -8,13 +8,10 @@ declare(strict_types=1);
 function googleOAuthRedirectUri(): string
 {
     // ngrok+host-header ส่ง X-Forwarded-Host = domain จริง ที่ผู้ใช้เห็น
-    $host = strtolower((string) (
-        $_SERVER['HTTP_X_FORWARDED_HOST'] ??
-        $_SERVER['HTTP_HOST'] ??
-        'localhost'
-    ));
-    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-        || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+    $host = strtolower((string) ($_SERVER['HTTP_X_FORWARDED_HOST'] ?? ($_SERVER['HTTP_HOST'] ?? 'localhost')));
+    $isHttps =
+        (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ||
+        ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
     $scheme = $isHttps ? 'https' : 'http';
 
     // - vhost mode (wanawan_project.test / ngrok+host-header):
@@ -29,10 +26,7 @@ function googleOAuthRedirectUri(): string
 
 function googleOAuthConfig(): array
 {
-    $paths = [
-        __DIR__ . '/google-oauth.json',
-        __DIR__ . '/google-oauth.json.json',
-    ];
+    $paths = [__DIR__ . '/google-oauth.json', __DIR__ . '/google-oauth.json.json'];
     $path = null;
     foreach ($paths as $candidate) {
         if (is_file($candidate)) {
@@ -51,11 +45,11 @@ function googleOAuthConfig(): array
     }
 
     return [
-        'client_id'              => (string) $client['client_id'],
-        'client_secret'          => (string) $client['client_secret'],
-        'redirect_uri'           => googleOAuthRedirectUri(),
+        'client_id' => (string) $client['client_id'],
+        'client_secret' => (string) $client['client_secret'],
+        'redirect_uri' => googleOAuthRedirectUri(),
         'authorization_endpoint' => (string) ($client['auth_uri'] ?? 'https://accounts.google.com/o/oauth2/auth'),
-        'token_endpoint'         => (string) ($client['token_uri'] ?? 'https://oauth2.googleapis.com/token'),
+        'token_endpoint' => (string) ($client['token_uri'] ?? 'https://oauth2.googleapis.com/token')
     ];
 }
 
@@ -67,7 +61,7 @@ function googleOAuthPost(string $url, array $fields): array
         CURLOPT_POSTFIELDS => http_build_query($fields, '', '&', PHP_QUERY_RFC3986),
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_TIMEOUT => 15,
-        CURLOPT_HTTPHEADER => ['Accept: application/json'],
+        CURLOPT_HTTPHEADER => ['Accept: application/json']
     ]);
     $body = curl_exec($curl);
     $status = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
@@ -89,7 +83,7 @@ function googleOAuthGetJson(string $url): array
     curl_setopt_array($curl, [
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_TIMEOUT => 15,
-        CURLOPT_HTTPHEADER => ['Accept: application/json'],
+        CURLOPT_HTTPHEADER => ['Accept: application/json']
     ]);
     $body = curl_exec($curl);
     $status = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
@@ -100,4 +94,3 @@ function googleOAuthGetJson(string $url): array
     }
     return $data;
 }
-

@@ -17,9 +17,30 @@
     line-height: 1.5;
     white-space: nowrap;
 }
-.ww-badge--dot::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.ww-badge--success { background: var(--color-success-bg); color: var(--color-success); }
-.ww-badge--warning { background: var(--color-warning-bg); color: var(--color-warning); }
-.ww-badge--danger  { background: var(--color-danger-bg);  color: var(--color-danger); }
-.ww-badge--info    { background: var(--color-info-bg);    color: var(--color-info); }
-.ww-badge--brand   { background: var(--accent-pink-light); color: var(--primary-hover); }
+.ww-badge--dot::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+.ww-badge--success {
+    background: var(--color-success-bg);
+    color: var(--color-success);
+}
+.ww-badge--warning {
+    background: var(--color-warning-bg);
+    color: var(--color-warning);
+}
+.ww-badge--danger {
+    background: var(--color-danger-bg);
+    color: var(--color-danger);
+}
+.ww-badge--info {
+    background: var(--color-info-bg);
+    color: var(--color-info);
+}
+.ww-badge--brand {
+    background: var(--accent-pink-light);
+    color: var(--primary-hover);
+}

@@ -1,6 +1,7 @@
 <?php
 // รับ $stats จาก inventory.php
 ?>
+
 <div class="stats-grid">
     <div class="stat-card">
         <div class="stat-label">รายการทั้งหมด</div>

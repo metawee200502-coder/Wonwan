@@ -1,5 +1,5 @@
 document.addEventListener('DOMContentLoaded', () => {
-    document.querySelectorAll('[data-followers-type][data-followers-id]').forEach((count) => {
+    document.querySelectorAll('[data-followers-type][data-followers-id]').forEach(count => {
         const type = count.dataset.followersType;
         const id = Number(count.dataset.followersId || 0);
         const target = count.closest('.stat, .profile-stat, .partner-card__stat') || count;
@@ -12,7 +12,7 @@ document.addEventListener('DOMContentLoaded', () => {
             window.location.href = `/pages/followers.php?type=${encodeURIComponent(type)}&id=${encodeURIComponent(id)}`;
         };
         target.addEventListener('click', open);
-        target.addEventListener('keydown', (event) => {
+        target.addEventListener('keydown', event => {
             if (event.key === 'Enter' || event.key === ' ') {
                 event.preventDefault();
                 open();
