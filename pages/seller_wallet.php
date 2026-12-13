@@ -1,5 +1,7 @@
 <?php
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 require_once __DIR__.'/../config/config.php';
 
 if(empty($_SESSION['user_id'])){header('Location:login.php');exit;}
@@ -253,6 +255,17 @@ $txStmt = $pdo->prepare("SELECT t.*, CONCAT('WD-', DATE_FORMAT(t.created_at, '%Y
 $txStmt->execute([$wallet['wallet_id']]);
 $transactions = $txStmt->fetchAll(PDO::FETCH_ASSOC);
 
+$txCountAll = count($transactions);
+$txCountEarn = 0;
+$txCountWithdraw = 0;
+$txCountRefund = 0;
+foreach ($transactions as $t) {
+    $tType = strtoupper(trim($t['type'] ?? ''));
+    if ($tType === 'EARNING') $txCountEarn++;
+    elseif ($tType === 'WITHDRAWAL') $txCountWithdraw++;
+    elseif ($tType === 'REFUND') $txCountRefund++;
+}
+
 ?>
 <!doctype html>
 <html lang="th">
@@ -312,9 +325,22 @@ body{font-family:var(--font-family);background:#fff;color:var(--text-dark);displ
 .badge{padding:5px 10px;border-radius:18px;font-size:11px;font-weight:700;}
 .badge-earn{background:#e9f5e5;color:#39703a;}
 .badge-withdraw{background:#fde5e1;color:#a33;}
+.badge-refund{background:#fef3c7;color:#b45309;}
 .badge-success{background:#e9f5e5;color:#39703a;}
 .badge-pending{background:#fff3cd;color:#856404;}
 .badge-failed{background:#fde5e1;color:#a33;}
+
+.tx-tabs-container{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:18px;flex-wrap:wrap;}
+.tx-tabs{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+.tx-tab{padding:8px 18px;border:1px solid #dfbdc8;background:#fdf5f8;color:#91576d;border-radius:20px;cursor:pointer;font-weight:600;font-size:13.5px;font-family:inherit;transition:all 0.2s ease;}
+.tx-tab:hover{background:#f5dce5;}
+.tx-tab.active{background:#91576d !important;color:#fff !important;border-color:#91576d !important;box-shadow:0 4px 10px rgba(145,87,109,0.25);}
+.tx-controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+.tx-search{position:relative;}
+.tx-search input{padding:7px 14px 7px 32px;border:1px solid #dfbdc8;border-radius:20px;font-family:inherit;font-size:13px;outline:none;width:210px;transition:border-color 0.2s;}
+.tx-search input:focus{border-color:#91576d;}
+.tx-search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#91576d;pointer-events:none;}
+.tx-sort-select{padding:7px 14px;border:1px solid #dfbdc8;border-radius:20px;font-family:inherit;font-size:13px;color:#91576d;outline:none;background:#fff;cursor:pointer;}
 
 .modal{position:fixed;inset:0;background:#0006;display:none;align-items:center;justify-content:center;padding:20px;z-index:500}
 .modal.open{display:flex}
@@ -410,10 +436,27 @@ body{font-family:var(--font-family);background:#fff;color:var(--text-dark);displ
     </div>
 
     <h3 style="color:#91576d;margin-bottom:15px;">ประวัติธุรกรรม (Transaction History)</h3>
-    <div class="tx-tabs" style="display:flex;gap:10px;margin-bottom:15px;">
-        <button class="tx-tab active" data-filter="all" style="padding:8px 16px;border:none;background:#91576d;color:#fff;border-radius:20px;cursor:pointer;font-weight:600;font-family:inherit;">ทั้งหมด</button>
-        <button class="tx-tab" data-filter="earn" style="padding:8px 16px;border:none;background:#e9ecef;color:#495057;border-radius:20px;cursor:pointer;font-weight:600;font-family:inherit;">รายได้</button>
-        <button class="tx-tab" data-filter="withdraw" style="padding:8px 16px;border:none;background:#e9ecef;color:#495057;border-radius:20px;cursor:pointer;font-weight:600;font-family:inherit;">การถอนเงิน</button>
+    <div class="tx-tabs-container">
+        <div class="tx-tabs">
+            <button type="button" class="tx-tab active" data-filter="all">ทั้งหมด (<?=$txCountAll?>)</button>
+            <button type="button" class="tx-tab" data-filter="earn">รายได้ (<?=$txCountEarn?>)</button>
+            <button type="button" class="tx-tab" data-filter="withdraw">การถอนเงิน (<?=$txCountWithdraw?>)</button>
+            <?php if($txCountRefund > 0): ?>
+            <button type="button" class="tx-tab" data-filter="refund">คืนเงิน (<?=$txCountRefund?>)</button>
+            <?php endif; ?>
+        </div>
+        <div class="tx-controls">
+            <div class="tx-search">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <input type="text" id="txSearchInput" placeholder="ค้นหาเลขออเดอร์, รหัส...">
+            </div>
+            <select class="tx-sort-select" id="txSortSelect">
+                <option value="date-desc">วันที่: ล่าสุด - เก่าสุด</option>
+                <option value="date-asc">วันที่: เก่าสุด - ล่าสุด</option>
+                <option value="amount-desc">จำนวนเงิน: มาก - น้อย</option>
+                <option value="amount-asc">จำนวนเงิน: น้อย - มาก</option>
+            </select>
+        </div>
     </div>
     <div class="tablebox">
         <table>
@@ -431,19 +474,44 @@ body{font-family:var(--font-family);background:#fff;color:var(--text-dark);displ
                 <tr>
                     <td colspan="5" style="text-align:center;padding:40px;color:#888;">ยังไม่มีประวัติธุรกรรม</td>
                 </tr>
-                <?php else: foreach($transactions as $tx): ?>
-                <tr class="tx-row" data-type="<?=in_array($tx['type'],['EARNING','REFUND'])?'earn':'withdraw'?>">
-                    <td><?=date('d/m/Y H:i', strtotime($tx['created_at']))?></td>
+                <?php else: foreach($transactions as $tx): 
+                    $txType = strtoupper(trim($tx['type'] ?? ''));
+                    if ($txType === 'EARNING') {
+                        $rowType = 'earn';
+                        $badgeClass = 'badge-earn';
+                        $badgeText = 'รายได้จากยอดขาย';
+                        $amountPrefix = '+';
+                        $amountColor = '#39703a';
+                    } elseif ($txType === 'WITHDRAWAL') {
+                        $rowType = 'withdraw';
+                        $badgeClass = 'badge-withdraw';
+                        $badgeText = 'ถอนเงิน';
+                        $amountPrefix = '-';
+                        $amountColor = '#a33';
+                    } elseif ($txType === 'REFUND') {
+                        $rowType = 'refund';
+                        $badgeClass = 'badge-refund';
+                        $badgeText = 'คืนเงินสินค้า';
+                        $amountPrefix = '-';
+                        $amountColor = '#b45309';
+                    } else {
+                        $rowType = strtolower($txType);
+                        $badgeClass = 'badge-earn';
+                        $badgeText = htmlspecialchars($tx['type']);
+                        $amountPrefix = '';
+                        $amountColor = '#555';
+                    }
+                    $tsDate = strtotime($tx['created_at']);
+                    $numAmount = (float)($tx['amount'] ?? 0);
+                ?>
+                <tr class="tx-row" data-type="<?=$rowType?>" data-amount="<?=$numAmount?>" data-date="<?=$tsDate?>">
+                    <td><?=date('d/m/Y H:i', $tsDate)?></td>
                     <td>
-                        <?php if($tx['type']==='EARNING'): ?>
-                            <span class="badge badge-earn">รายได้จากยอดขาย</span>
-                        <?php else: ?>
-                            <span class="badge badge-withdraw">ถอนเงิน</span>
-                        <?php endif; ?>
+                        <span class="badge <?=$badgeClass?>"><?=$badgeText?></span>
                     </td>
                     <td>
-                        <strong style="color: <?=$tx['type']==='EARNING'?'#39703a':'#a33'?>">
-                            <?=$tx['type']==='EARNING'?'+':'-'?>฿<?=number_format($tx['amount'],2)?>
+                        <strong style="color: <?=$amountColor?>;">
+                            <?=$amountPrefix?>฿<?=number_format($numAmount, 2)?>
                         </strong>
                     </td>
                     <td>
@@ -455,24 +523,33 @@ body{font-family:var(--font-family);background:#fff;color:var(--text-dark);displ
                         <span class="badge badge-<?=$sClass?>"><?=$sText?></span>
                     </td>
                     <td>
-                        <?php if($tx['type']==='EARNING'): ?>
+                        <?php if($txType==='EARNING'): ?>
                             <div style="font-size:13px; color:#444; line-height:1.6;">
                                 <strong style="color:#91576d;">ออเดอร์ #<?=strpos($tx['order_number'] ?? '', 'EXC-FEE-') === 0 ? formatExchangeOrderId((int)explode('-', $tx['order_number'])[2]) : '#' . htmlspecialchars($tx['order_number'] ?? $tx['order_id'] ?? '')?></strong><br>
                                 <span style="color:#666;">ยอดขาย: ฿<?=number_format($tx['subtotal'] ?? 0, 2)?></span><br>
                                 <span style="color:#d32f2f;">หักค่าธรรมเนียม: -฿<?=number_format($tx['gp_amount'] ?? 0, 2)?></span><br>
                                 <span style="color:#388e3c;">ค่าจัดส่ง: +฿<?=number_format($tx['shipping_fee'] ?? 0, 2)?></span><br>
-                                <button type="button" class="btn-sm" style="font-family:inherit; margin-top:8px; padding:4px 10px; font-size:12px; background:#f0f0f0; color:#555; border:1px solid #ddd; border-radius:10px; cursor:pointer;" onclick="openOrderModal(<?=$tx['order_id']?>, '<?=strpos($tx['order_number'] ?? '', 'EXC-FEE-') === 0 ? formatExchangeOrderId((int)explode('-', $tx['order_number'])[2]) : '#' . htmlspecialchars($tx['order_number'] ?? $tx['order_id'] ?? '')?>')">
+                                <?php if(!empty($tx['order_id'])): ?>
+                                <button type="button" class="btn-sm" style="font-family:inherit; margin-top:8px; padding:4px 10px; font-size:12px; background:#f0f0f0; color:#555; border:1px solid #ddd; border-radius:10px; cursor:pointer;" onclick="openOrderModal(<?=(int)$tx['order_id']?>, '<?=strpos($tx['order_number'] ?? '', 'EXC-FEE-') === 0 ? formatExchangeOrderId((int)explode('-', $tx['order_number'])[2]) : '#' . htmlspecialchars($tx['order_number'] ?? $tx['order_id'] ?? '')?>')">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-1px; margin-right:3px;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>ดูรายละเอียด
                                 </button>
-                            </div>
-                        <?php elseif($tx['type']==='REFUND'): ?>
-                            <small style="color:#777">คืนเงินออเดอร์ #<?=strpos($tx['order_number'] ?? '', 'EXC-FEE-') === 0 ? formatExchangeOrderId((int)explode('-', $tx['order_number'])[2]) : '#' . htmlspecialchars($tx['order_number'] ?? $tx['order_id'] ?? '')?></small>
-                                <?php else: ?>
-                                    <small style="color:#777" title="<?=htmlspecialchars($tx['bank_account_info'])?>">รหัสอ้างอิง: <strong><?=htmlspecialchars($tx['txn_code'])?></strong><br>เข้าบัญชีธนาคาร<br><?=nl2br(htmlspecialchars($tx['bank_account_info']))?></small>
                                 <?php endif; ?>
+                            </div>
+                        <?php elseif($txType==='REFUND'): ?>
+                            <div style="font-size:13px; color:#555; line-height:1.6;">
+                                <strong style="color:#b45309;">คืนเงินออเดอร์ <?=htmlspecialchars($tx['order_number'] ?? ('#' . $tx['order_id']))?></strong><br>
+                                <small style="color:#777">หักยอดคืนเงินจากกระเป๋าเนื่องจากลูกค้ายกเลิก/คืนสินค้า</small>
+                            </div>
+                        <?php else: ?>
+                            <small style="color:#777" title="<?=htmlspecialchars($tx['bank_account_info'])?>">รหัสอ้างอิง: <strong><?=htmlspecialchars($tx['txn_code'])?></strong><br>เข้าบัญชีธนาคาร<br><?=nl2br(htmlspecialchars($tx['bank_account_info']))?></small>
+                        <?php endif; ?>
                     </td>
                 </tr>
-                <?php endforeach; endif; ?>
+                <?php endforeach; ?>
+                <tr id="txEmptyFilterRow" style="display:none;">
+                    <td colspan="5" style="text-align:center;padding:40px;color:#888;">ไม่พบรายการสำหรับเงื่อนไขนี้</td>
+                </tr>
+                <?php endif; ?>
             </tbody>
         </table>
     </div>
@@ -499,10 +576,6 @@ body{font-family:var(--font-family);background:#fff;color:var(--text-dark);displ
                     </select>
                 <?php endif; ?>
             </div>
-
-        <form method="post" id="withdrawForm">
-            <input type="hidden" name="csrf_token" value="<?=htmlspecialchars($_SESSION['seller_wallet_csrf'])?>">
-            <input type="hidden" name="withdraw" value="1">
             
             <div class="field">
                 <label>จำนวนเงินที่ต้องการถอน (บาท)</label>
@@ -853,27 +926,81 @@ document.querySelectorAll('.delete-bank-form').forEach(form => {
     <?php endif; ?>
 <?php endif; ?>
 
+let currentTxFilter = 'all';
+
+function applyTxFilters() {
+    const searchVal = document.getElementById('txSearchInput')?.value.trim().toLowerCase() || '';
+    const rows = Array.from(document.querySelectorAll('.tx-row'));
+    let visibleCount = 0;
+
+    rows.forEach(row => {
+        const rowType = row.dataset.type;
+        const rowText = row.innerText.toLowerCase();
+
+        const matchType = (currentTxFilter === 'all' || rowType === currentTxFilter);
+        const matchSearch = (!searchVal || rowText.includes(searchVal));
+
+        if (matchType && matchSearch) {
+            row.style.display = '';
+            visibleCount++;
+        } else {
+            row.style.display = 'none';
+        }
+    });
+
+    const emptyRow = document.getElementById('txEmptyFilterRow');
+    if (emptyRow) {
+        emptyRow.style.display = visibleCount === 0 ? '' : 'none';
+    }
+}
+
+function applyTxSort() {
+    const sortVal = document.getElementById('txSortSelect')?.value || 'date-desc';
+    const tbody = document.querySelector('.tablebox table tbody');
+    if (!tbody) return;
+
+    const rows = Array.from(document.querySelectorAll('.tx-row'));
+    rows.sort((a, b) => {
+        const dateA = parseInt(a.dataset.date || 0);
+        const dateB = parseInt(b.dataset.date || 0);
+        const amountA = parseFloat(a.dataset.amount || 0);
+        const amountB = parseFloat(b.dataset.amount || 0);
+
+        if (sortVal === 'date-desc') return dateB - dateA;
+        if (sortVal === 'date-asc') return dateA - dateB;
+        if (sortVal === 'amount-desc') return amountB - amountA;
+        if (sortVal === 'amount-asc') return amountA - amountB;
+        return 0;
+    });
+
+    const emptyRow = document.getElementById('txEmptyFilterRow');
+    rows.forEach(row => tbody.appendChild(row));
+    if (emptyRow) tbody.appendChild(emptyRow);
+}
+
 document.querySelectorAll('.tx-tab').forEach(btn => {
-    btn.addEventListener('click', function() {
-        document.querySelectorAll('.tx-tab').forEach(b => {
-            b.style.background = '#e9ecef';
-            b.style.color = '#495057';
-            b.classList.remove('active');
-        });
-        this.style.background = '#91576d';
-        this.style.color = '#fff';
+    btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        document.querySelectorAll('.tx-tab').forEach(b => b.classList.remove('active'));
         this.classList.add('active');
-        
-        const filter = this.dataset.filter;
-        document.querySelectorAll('.tx-row').forEach(row => {
-            if(filter === 'all' || row.dataset.type === filter) {
-                row.style.display = '';
-            } else {
-                row.style.display = 'none';
-            }
-        });
+
+        currentTxFilter = this.dataset.filter || 'all';
+        applyTxFilters();
     });
 });
+
+const searchInput = document.getElementById('txSearchInput');
+if (searchInput) {
+    searchInput.addEventListener('input', applyTxFilters);
+}
+
+const sortSelect = document.getElementById('txSortSelect');
+if (sortSelect) {
+    sortSelect.addEventListener('change', () => {
+        applyTxSort();
+        applyTxFilters();
+    });
+}
 </script>
 </body>
 </html>

@@ -1,8 +1,22 @@
 <?php
-session_start();
-header('Content-Type: application/json; charset=utf-8');
+if (session_status() === PHP_SESSION_NONE) {
+    if (!headers_sent()) {
+        session_cache_limiter('nocache');
+    }
+    session_start();
+}
+if (!headers_sent()) {
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0, post-check=0, pre-check=0');
+    header('Pragma: no-cache');
+    header('Expires: Mon, 26 Jul 1997 05:00:00 GMT');
+    if (function_exists('header_remove')) {
+        header_remove('ETag');
+    }
+}
 
 require_once __DIR__ . '/../config/config.php';
+global $pdo;
 
 $action = $_GET['action'] ?? $_POST['action'] ?? '';
 
@@ -238,15 +252,45 @@ function getBotReply(string $text, string $userRole): array {
     ];
 }
 
-// Session resolution helpers
+// Name and identity resolution tailored by business profile
+function resolveLiveSupportUserName(PDO $pdo, ?int $userId, string $rawName, string $role): string {
+    if (!$userId) return $rawName ?: 'ผู้ใช้งาน';
+    try {
+        if ($role === 'publisher_admin') {
+            $stmt = $pdo->prepare("SELECT p.company_name FROM publisher_staff ps JOIN publishers p ON p.publisher_id = ps.publisher_id WHERE ps.user_id = ? LIMIT 1");
+            $stmt->execute([$userId]);
+            $comp = $stmt->fetchColumn();
+            if ($comp) {
+                return ($rawName && $rawName !== $comp) ? "{$comp} ({$rawName})" : (string)$comp;
+            }
+        } elseif ($role === 'shop_admin') {
+            $stmt = $pdo->prepare("SELECT s.shop_name FROM shop_staff ss JOIN shops s ON s.shop_id = ss.shop_id WHERE ss.user_id = ? LIMIT 1");
+            $stmt->execute([$userId]);
+            $shop = $stmt->fetchColumn();
+            if ($shop) {
+                return ($rawName && $rawName !== $shop) ? "{$shop} ({$rawName})" : (string)$shop;
+            }
+        }
+    } catch (Throwable $e) {}
+    return $rawName ?: 'ผู้ใช้งาน';
+}
+
+// Session resolution helpers (Strict user_id isolation)
 function findUserActiveSession(PDO $pdo, string $token, ?int $userId): ?array {
     if ($userId) {
         $stmt = $pdo->prepare("SELECT * FROM live_support_sessions WHERE user_id = ? AND status IN ('bot', 'queued', 'active') ORDER BY session_id DESC LIMIT 1");
         $stmt->execute([$userId]);
         $s = $stmt->fetch(PDO::FETCH_ASSOC);
         if ($s) return $s;
+
+        // If user is logged in, ONLY inherit previous guest sessions (user_id IS NULL). Never adopt another user's session!
+        $stmt = $pdo->prepare("SELECT * FROM live_support_sessions WHERE session_token = ? AND user_id IS NULL AND status IN ('bot', 'queued', 'active') ORDER BY session_id DESC LIMIT 1");
+        $stmt->execute([$token]);
+        $s = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $s ?: null;
     }
-    $stmt = $pdo->prepare("SELECT * FROM live_support_sessions WHERE session_token = ? AND status IN ('bot', 'queued', 'active') ORDER BY session_id DESC LIMIT 1");
+    // Guest users
+    $stmt = $pdo->prepare("SELECT * FROM live_support_sessions WHERE session_token = ? AND user_id IS NULL AND status IN ('bot', 'queued', 'active') ORDER BY session_id DESC LIMIT 1");
     $stmt->execute([$token]);
     $s = $stmt->fetch(PDO::FETCH_ASSOC);
     return $s ?: null;
@@ -258,8 +302,13 @@ function findUserLatestSession(PDO $pdo, string $token, ?int $userId): ?array {
         $stmt->execute([$userId]);
         $s = $stmt->fetch(PDO::FETCH_ASSOC);
         if ($s) return $s;
+
+        $stmt = $pdo->prepare("SELECT * FROM live_support_sessions WHERE session_token = ? AND user_id IS NULL ORDER BY session_id DESC LIMIT 1");
+        $stmt->execute([$token]);
+        $s = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $s ?: null;
     }
-    $stmt = $pdo->prepare("SELECT * FROM live_support_sessions WHERE session_token = ? ORDER BY session_id DESC LIMIT 1");
+    $stmt = $pdo->prepare("SELECT * FROM live_support_sessions WHERE session_token = ? AND user_id IS NULL ORDER BY session_id DESC LIMIT 1");
     $stmt->execute([$token]);
     $s = $stmt->fetch(PDO::FETCH_ASSOC);
     return $s ?: null;
@@ -295,18 +344,19 @@ function getQueuePositionInfo(PDO $pdo, int $sessionId): array {
         return ['position' => 0, 'ahead' => 0, 'total' => 0];
     }
     
-    // Exact FIFO position ordered strictly by queued_at ASC, session_id ASC
+    // Exact FIFO position ordered strictly by queued_at ASC, session_id ASC (within last 24h)
     $qStmt = $pdo->prepare("
         SELECT COUNT(*) 
         FROM live_support_sessions 
         WHERE status = 'queued' 
+          AND queued_at >= DATE_SUB(NOW(), INTERVAL 24 HOUR)
           AND (queued_at < ? OR (queued_at = ? AND session_id <= ?))
     ");
     $qStmt->execute([$queuedAt, $queuedAt, $sessionId]);
     $position = (int)$qStmt->fetchColumn();
     if ($position < 1) $position = 1;
     
-    $totalStmt = $pdo->query("SELECT COUNT(*) FROM live_support_sessions WHERE status = 'queued'");
+    $totalStmt = $pdo->query("SELECT COUNT(*) FROM live_support_sessions WHERE status = 'queued' AND queued_at >= DATE_SUB(NOW(), INTERVAL 24 HOUR)");
     $total = (int)$totalStmt->fetchColumn();
     
     $ahead = max(0, $position - 1);
@@ -318,6 +368,33 @@ function getQueuePositionInfo(PDO $pdo, int $sessionId): array {
     ];
 }
 
+// Admin identity resolution for auditing and logging
+function getLiveSupportAdminDetails(PDO $pdo): array {
+    $adminId = (string)($_SESSION['user_id'] ?? '1');
+    $adminName = (string)($_SESSION['display_name'] ?? 'Super Admin');
+    $adminEmail = (string)($_SESSION['email'] ?? '');
+    
+    if (!$adminEmail && !empty($_SESSION['user_id'])) {
+        try {
+            $admStmt = $pdo->prepare("SELECT email, name FROM admins WHERE id = ? LIMIT 1");
+            $admStmt->execute([(int)$_SESSION['user_id']]);
+            $row = $admStmt->fetch(PDO::FETCH_ASSOC);
+            if ($row) {
+                if (!empty($row['email'])) $adminEmail = $row['email'];
+                if (empty($_SESSION['display_name']) && !empty($row['name'])) $adminName = $row['name'];
+            }
+        } catch (Throwable $e) {}
+    }
+    if (!$adminEmail) {
+        $adminEmail = 'admin1@wonwan';
+    }
+    return [
+        'id' => $adminId,
+        'name' => $adminName,
+        'email' => $adminEmail
+    ];
+}
+
 try {
     switch ($action) {
         case 'init': {
@@ -325,8 +402,9 @@ try {
             
             // Check if user is logged in
             $userId = !empty($_SESSION['user_id']) ? (is_numeric($_SESSION['user_id']) ? (int)$_SESSION['user_id'] : null) : null;
-            $userName = $_SESSION['display_name'] ?? ($_SESSION['name'] ?? 'ผู้ใช้งาน');
+            $rawName = $_SESSION['display_name'] ?? ($_SESSION['name'] ?? 'ผู้ใช้งาน');
             $userRole = $_SESSION['role'] ?? 'guest';
+            $userName = resolveLiveSupportUserName($pdo, $userId, $rawName, $userRole);
             
             // Look up existing active session first
             $session = findUserActiveSession($pdo, $token, $userId);
@@ -382,8 +460,9 @@ try {
         case 'start_new_session': {
             $token = getSupportToken();
             $userId = !empty($_SESSION['user_id']) ? (is_numeric($_SESSION['user_id']) ? (int)$_SESSION['user_id'] : null) : null;
-            $userName = $_SESSION['display_name'] ?? ($_SESSION['name'] ?? 'ผู้ใช้งาน');
+            $rawName = $_SESSION['display_name'] ?? ($_SESSION['name'] ?? 'ผู้ใช้งาน');
             $userRole = $_SESSION['role'] ?? 'guest';
+            $userName = resolveLiveSupportUserName($pdo, $userId, $rawName, $userRole);
             
             $session = createNewLiveSession($pdo, $token, $userId, $userName, $userRole);
             $sessionId = (int)$session['session_id'];
@@ -409,8 +488,9 @@ try {
         case 'send_message': {
             $token = getSupportToken();
             $userId = !empty($_SESSION['user_id']) ? (is_numeric($_SESSION['user_id']) ? (int)$_SESSION['user_id'] : null) : null;
-            $userName = $_SESSION['display_name'] ?? ($_SESSION['name'] ?? 'ผู้ใช้งาน');
+            $rawName = $_SESSION['display_name'] ?? ($_SESSION['name'] ?? 'ผู้ใช้งาน');
             $userRole = $_SESSION['role'] ?? 'guest';
+            $userName = resolveLiveSupportUserName($pdo, $userId, $rawName, $userRole);
             
             $text = trim($_POST['text'] ?? '');
             if ($text === '') {
@@ -474,8 +554,9 @@ try {
         case 'request_admin': {
             $token = getSupportToken();
             $userId = !empty($_SESSION['user_id']) ? (is_numeric($_SESSION['user_id']) ? (int)$_SESSION['user_id'] : null) : null;
-            $userName = $_SESSION['display_name'] ?? ($_SESSION['name'] ?? 'ผู้ใช้งาน');
+            $rawName = $_SESSION['display_name'] ?? ($_SESSION['name'] ?? 'ผู้ใช้งาน');
             $userRole = $_SESSION['role'] ?? 'guest';
+            $userName = resolveLiveSupportUserName($pdo, $userId, $rawName, $userRole);
             
             $session = findUserActiveSession($pdo, $token, $userId);
             
@@ -497,12 +578,13 @@ try {
                 exit;
             }
             
-            // Transition to queued (only update queued_at if not already queued)
-            if ($session['status'] !== 'queued' || empty($session['queued_at'])) {
-                $upd = $pdo->prepare("UPDATE live_support_sessions SET status = 'queued', queued_at = NOW(), last_activity_at = NOW() WHERE session_id = ?");
-                $upd->execute([$sessionId]);
+            // Transition to queued (ensure user metadata is also updated)
+            $isNewlyQueued = ($session['status'] !== 'queued' || empty($session['queued_at']));
+            if ($isNewlyQueued) {
+                $upd = $pdo->prepare("UPDATE live_support_sessions SET status = 'queued', queued_at = NOW(), assigned_admin_id = NULL, assigned_admin_name = NULL, connected_at = NULL, last_activity_at = NOW(), user_name = ?, user_role = ?, user_id = ? WHERE session_id = ?");
+                $upd->execute([$userName, $userRole, $userId, $sessionId]);
             } else {
-                $pdo->prepare("UPDATE live_support_sessions SET last_activity_at = NOW() WHERE session_id = ?")->execute([$sessionId]);
+                $pdo->prepare("UPDATE live_support_sessions SET last_activity_at = NOW(), user_name = ?, user_role = ?, user_id = ? WHERE session_id = ?")->execute([$userName, $userRole, $userId, $sessionId]);
             }
             
             // Queue number based on strict FIFO
@@ -516,8 +598,15 @@ try {
                 $queueNotice = "🛎️ **คุณอยู่ในคิวรอการติดต่อ ลำดับที่ {$queuePos}** (มีคิวรอข้างหน้า {$queueAhead} คิว)\nระบบจัดคิวตามลำดับเวลาจริง เจ้าหน้าที่จะให้บริการตามคิว กรุณารอสักครู่นะครับ 🌸";
             }
             
-            $stmtMsg = $pdo->prepare("INSERT INTO live_support_messages (session_id, sender_type, sender_name, message_text) VALUES (?, 'system', 'ระบบวนวรรณ', ?)");
-            $stmtMsg->execute([$sessionId, $queueNotice]);
+            if ($isNewlyQueued) {
+                $stmtMsg = $pdo->prepare("INSERT INTO live_support_messages (session_id, sender_type, sender_name, message_text) VALUES (?, 'system', 'ระบบวนวรรณ', ?)");
+                $stmtMsg->execute([$sessionId, $queueNotice]);
+            }
+            
+            // Fetch all messages in case this is a fresh session
+            $allMsgStmt = $pdo->prepare("SELECT message_id, sender_type, sender_name, message_text, created_at FROM live_support_messages WHERE session_id = ? ORDER BY message_id ASC");
+            $allMsgStmt->execute([$sessionId]);
+            $sessionMessages = $allMsgStmt->fetchAll(PDO::FETCH_ASSOC);
             
             echo json_encode([
                 'success' => true,
@@ -526,7 +615,8 @@ try {
                 'queue_position' => $queuePos,
                 'queue_ahead' => $queueAhead,
                 'queue_total' => $queueInfo['total'],
-                'system_message' => $queueNotice
+                'system_message' => $queueNotice,
+                'messages' => $sessionMessages
             ], JSON_UNESCAPED_UNICODE);
             exit;
         }
@@ -597,6 +687,7 @@ try {
             
             echo json_encode([
                 'success' => true,
+                'session_id' => $sessionId,
                 'status' => $session['status'],
                 'queue_position' => $qInfo['position'],
                 'queue_ahead' => $qInfo['ahead'],
@@ -610,13 +701,23 @@ try {
         // ==========================================
         // SUPER ADMIN ACTIONS
         // ==========================================
+        case 'admin_get_queue_count': {
+            if (empty($_SESSION['role']) || $_SESSION['role'] !== 'super_admin') {
+                echo json_encode(['success' => false, 'error' => 'Unauthorized']);
+                exit;
+            }
+            $count = (int)$pdo->query("SELECT COUNT(*) FROM live_support_sessions WHERE status = 'queued' AND queued_at >= DATE_SUB(NOW(), INTERVAL 24 HOUR)")->fetchColumn();
+            echo json_encode(['success' => true, 'count' => $count]);
+            exit;
+        }
+
         case 'admin_get_queue': {
             if (empty($_SESSION['role']) || $_SESSION['role'] !== 'super_admin') {
                 echo json_encode(['success' => false, 'error' => 'Unauthorized']);
                 exit;
             }
             
-            // Fetch queued sessions (strict FIFO by queued_at ASC, session_id ASC)
+            // Fetch queued sessions (strict FIFO by queued_at ASC, session_id ASC, within last 24h)
             $queued = $pdo->query("
                 SELECT s.*, 
                        (SELECT message_text FROM live_support_messages m WHERE m.session_id = s.session_id ORDER BY m.message_id DESC LIMIT 1) as last_message,
@@ -624,6 +725,7 @@ try {
                        TIMESTAMPDIFF(MINUTE, s.queued_at, NOW()) as wait_minutes
                 FROM live_support_sessions s
                 WHERE s.status = 'queued'
+                  AND s.queued_at >= DATE_SUB(NOW(), INTERVAL 24 HOUR)
                 ORDER BY s.queued_at ASC, s.session_id ASC
             ")->fetchAll(PDO::FETCH_ASSOC);
             
@@ -666,8 +768,18 @@ try {
             }
             
             $sessionId = (int)($_POST['session_id'] ?? 0);
-            $adminName = $_SESSION['display_name'] ?? 'Admin Wonwan';
-            $adminId = (string)($_SESSION['user_id'] ?? 'admin');
+            $adminInfo = getLiveSupportAdminDetails($pdo);
+            $adminName = $adminInfo['name'];
+            $adminId = $adminInfo['id'];
+            $adminEmail = $adminInfo['email'];
+
+            // Fetch target user info for audit details
+            $sessStmt = $pdo->prepare("SELECT user_name, user_role FROM live_support_sessions WHERE session_id = ?");
+            $sessStmt->execute([$sessionId]);
+            $sessRow = $sessStmt->fetch(PDO::FETCH_ASSOC);
+            $targetUser = $sessRow['user_name'] ?? 'ผู้ใช้งาน';
+            $targetRole = $sessRow['user_role'] ?? 'user';
+            $roleLabel = ($targetRole === 'shop_admin') ? 'ร้านหนังสือ' : (($targetRole === 'publisher_admin') ? 'สำนักพิมพ์' : 'ผู้ใช้/ผู้อ่าน');
             
             $upd = $pdo->prepare("UPDATE live_support_sessions SET status = 'active', assigned_admin_id = ?, assigned_admin_name = ?, connected_at = NOW(), last_activity_at = NOW() WHERE session_id = ?");
             $upd->execute([$adminId, $adminName, $sessionId]);
@@ -676,6 +788,15 @@ try {
             $sysMsg = "🔔 **เจ้าหน้าที่ Super Admin: {$adminName}** ได้เข้าร่วมการสนทนาแล้ว ยินดีให้บริการครับ!";
             $stmtMsg = $pdo->prepare("INSERT INTO live_support_messages (session_id, sender_type, sender_name, message_text) VALUES (?, 'system', 'ระบบวนวรรณ', ?)");
             $stmtMsg->execute([$sessionId, $sysMsg]);
+
+            // Audit Action Log
+            logAdminAction(
+                $pdo,
+                $adminEmail,
+                'LIVE_CHAT_CLAIM',
+                (string)$sessionId,
+                "ตอบรับคิว Live Chat #{$sessionId} ของ {$targetUser} ({$roleLabel}) เข้าห้องสนทนาเรียบร้อยแล้ว"
+            );
             
             echo json_encode([
                 'success' => true,
@@ -693,26 +814,47 @@ try {
             
             $sessionId = (int)($_POST['session_id'] ?? 0);
             $text = trim($_POST['text'] ?? '');
-            $adminName = $_SESSION['display_name'] ?? 'Admin Wonwan';
-            $adminId = (string)($_SESSION['user_id'] ?? 'admin');
+            $adminInfo = getLiveSupportAdminDetails($pdo);
+            $adminName = $adminInfo['name'];
+            $adminId = $adminInfo['id'];
+            $adminEmail = $adminInfo['email'];
             
             if ($text === '') {
                 echo json_encode(['success' => false, 'error' => 'Text is empty']);
                 exit;
             }
+
+            // Fetch session info
+            $sessStmt = $pdo->prepare("SELECT user_name, user_role, assigned_admin_name FROM live_support_sessions WHERE session_id = ?");
+            $sessStmt->execute([$sessionId]);
+            $sessRow = $sessStmt->fetch(PDO::FETCH_ASSOC);
+            $targetUser = $sessRow['user_name'] ?? 'ผู้ใช้งาน';
+            $targetRole = $sessRow['user_role'] ?? 'user';
+            $roleLabel = ($targetRole === 'shop_admin') ? 'ร้านหนังสือ' : (($targetRole === 'publisher_admin') ? 'สำนักพิมพ์' : 'ผู้ใช้/ผู้อ่าน');
             
-            // Update admin assignment if not set
-            $pdo->prepare("UPDATE live_support_sessions SET status = 'active', assigned_admin_id = ?, assigned_admin_name = ?, last_activity_at = NOW() WHERE session_id = ?")
-                ->execute([$adminId, $adminName, $sessionId]);
+            // Update admin assignment and last reply audit columns
+            $pdo->prepare("UPDATE live_support_sessions SET status = 'active', assigned_admin_id = ?, assigned_admin_name = ?, last_reply_by_admin_id = ?, last_reply_by_admin_name = ?, last_reply_at = NOW(), last_activity_at = NOW() WHERE session_id = ?")
+                ->execute([$adminId, $adminName, $adminId, $adminName, $sessionId]);
             
-            $stmtMsg = $pdo->prepare("INSERT INTO live_support_messages (session_id, sender_type, sender_name, message_text) VALUES (?, 'admin', ?, ?)");
-            $stmtMsg->execute([$sessionId, $adminName, $text]);
+            $stmtMsg = $pdo->prepare("INSERT INTO live_support_messages (session_id, sender_type, sender_name, admin_id, admin_email, message_text) VALUES (?, 'admin', ?, ?, ?, ?)");
+            $stmtMsg->execute([$sessionId, $adminName, $adminId, $adminEmail, $text]);
             $msgId = (int)$pdo->lastInsertId();
+
+            // Audit Action Log
+            $excerpt = mb_strlen($text, 'UTF-8') > 70 ? (mb_substr($text, 0, 67, 'UTF-8') . '...') : $text;
+            logAdminAction(
+                $pdo,
+                $adminEmail,
+                'LIVE_CHAT_REPLY',
+                (string)$sessionId,
+                "ตอบ Live Chat #{$sessionId} ({$targetUser} - {$roleLabel}): \"{$excerpt}\""
+            );
             
             echo json_encode([
                 'success' => true,
                 'message_id' => $msgId,
                 'sender_name' => $adminName,
+                'admin_email' => $adminEmail,
                 'message_text' => $text,
                 'created_at' => date('Y-m-d H:i:s')
             ], JSON_UNESCAPED_UNICODE);
@@ -726,15 +868,40 @@ try {
             }
             
             $sessionId = (int)($_POST['session_id'] ?? 0);
-            $adminName = $_SESSION['display_name'] ?? 'Super Admin';
+            $adminInfo = getLiveSupportAdminDetails($pdo);
+            $adminName = $adminInfo['name'];
+            $adminId = $adminInfo['id'];
+            $adminEmail = $adminInfo['email'];
+
+            // Fetch session info
+            $sessStmt = $pdo->prepare("SELECT user_name, user_role, assigned_admin_name FROM live_support_sessions WHERE session_id = ?");
+            $sessStmt->execute([$sessionId]);
+            $sessRow = $sessStmt->fetch(PDO::FETCH_ASSOC);
+            $targetUser = $sessRow['user_name'] ?? 'ผู้ใช้งาน';
+            $targetRole = $sessRow['user_role'] ?? 'user';
+            $roleLabel = ($targetRole === 'shop_admin') ? 'ร้านหนังสือ' : (($targetRole === 'publisher_admin') ? 'สำนักพิมพ์' : 'ผู้ใช้/ผู้อ่าน');
             
-            $pdo->prepare("UPDATE live_support_sessions SET status = 'closed', last_activity_at = NOW() WHERE session_id = ?")->execute([$sessionId]);
+            $pdo->prepare("UPDATE live_support_sessions SET status = 'closed', closed_by_admin_id = ?, closed_by_admin_name = ?, closed_at = NOW(), last_activity_at = NOW() WHERE session_id = ?")
+                ->execute([$adminId, $adminName, $sessionId]);
             
             $closeMsg = "✨ การสนทนากับเจ้าหน้าที่ Super Admin: {$adminName} สิ้นสุดลงแล้ว ขอขอบคุณที่ใช้บริการวนวรรณครับ หากมีข้อสงสัยเพิ่มเติมสามารถทักแชทใหม่ได้เสมอครับ 🙏";
             $stmtMsg = $pdo->prepare("INSERT INTO live_support_messages (session_id, sender_type, sender_name, message_text) VALUES (?, 'system', 'ระบบวนวรรณ', ?)");
             $stmtMsg->execute([$sessionId, $closeMsg]);
+
+            // Audit Action Log
+            logAdminAction(
+                $pdo,
+                $adminEmail,
+                'LIVE_CHAT_CLOSE',
+                (string)$sessionId,
+                "ปิดห้องสนทนา Live Chat #{$sessionId} ของ {$targetUser} ({$roleLabel}) เรียบร้อยแล้ว"
+            );
             
-            echo json_encode(['success' => true]);
+            echo json_encode([
+                'success' => true,
+                'closed_by_admin_name' => $adminName,
+                'closed_at' => date('Y-m-d H:i:s')
+            ], JSON_UNESCAPED_UNICODE);
             exit;
         }
 
@@ -757,11 +924,26 @@ try {
             $msgStmt = $pdo->prepare("SELECT * FROM live_support_messages WHERE session_id = ? ORDER BY message_id ASC");
             $msgStmt->execute([$sessionId]);
             $messages = $msgStmt->fetchAll(PDO::FETCH_ASSOC);
+
+            // Fetch audit action logs for this chat session
+            $logStmt = $pdo->prepare("
+                SELECT l.log_id, l.admin_email, l.action_type, l.details, l.created_at,
+                       COALESCE(a.name, 'Super Admin') as admin_name,
+                       COALESCE(a.position, 'Admin') as admin_position
+                FROM admin_action_logs l
+                LEFT JOIN admins a ON l.admin_email = a.email
+                WHERE l.target_id = ? AND l.action_type LIKE 'LIVE_CHAT_%'
+                ORDER BY l.log_id DESC
+                LIMIT 50
+            ");
+            $logStmt->execute([(string)$sessionId]);
+            $actionLogs = $logStmt->fetchAll(PDO::FETCH_ASSOC);
             
             echo json_encode([
                 'success' => true,
                 'session' => $session,
-                'messages' => $messages
+                'messages' => $messages,
+                'action_logs' => $actionLogs
             ], JSON_UNESCAPED_UNICODE);
             exit;
         }

@@ -884,6 +884,8 @@ $isSeller = in_array($currentUserRole, ['shop_admin', 'publisher_admin'], true);
 
 <script>
 window.wanawanChat = (function() {
+    const apiBase = (window.location.pathname.includes('/wanawan_project') ? '/wanawan_project' : '') + '/api/live_support_api.php';
+    let initPromise = null;
     let isOpen = false;
     let isDismissed = false;
     let sessionId = null;
@@ -947,31 +949,39 @@ window.wanawanChat = (function() {
         container.scrollTop = container.scrollHeight;
     }
 
-    async function initChat() {
-        try {
-            const res = await fetch('/api/live_support_api.php?action=init');
-            const data = await res.json();
-            if (data.success) {
-                sessionId = data.session_id;
-                chatStatus = data.status;
-                assignedAdminName = data.assigned_admin_name;
-                queuePosition = data.queue_position || 0;
-                queueAhead = data.queue_ahead || 0;
-                queueTotal = data.queue_total || 0;
-                renderMessages(data.messages, true);
-                updateStatusHeader();
-                if (data.is_closed) {
-                    renderClosedSessionCard();
+    function initChat() {
+        if (!initPromise) {
+            initPromise = (async () => {
+                try {
+                    const res = await fetch(`${apiBase}?action=init&_t=${Date.now()}`, {
+                        cache: 'no-store',
+                        headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate', 'Pragma': 'no-cache' }
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        sessionId = data.session_id;
+                        chatStatus = data.status;
+                        assignedAdminName = data.assigned_admin_name;
+                        queuePosition = data.queue_position || 0;
+                        queueAhead = data.queue_ahead || 0;
+                        queueTotal = data.queue_total || 0;
+                        renderMessages(data.messages, true);
+                        updateStatusHeader();
+                        if (data.is_closed) {
+                            renderClosedSessionCard();
+                        }
+                    }
+                } catch (err) {
+                    console.error('Wanawan Live Chat init error:', err);
                 }
-            }
-        } catch (err) {
-            console.error('Wanawan Live Chat init error:', err);
+            })();
         }
+        return initPromise;
     }
 
     async function startNewChat(firstText = null) {
         try {
-            const res = await fetch('/api/live_support_api.php?action=start_new_session', { method: 'POST' });
+            const res = await fetch(apiBase + '?action=start_new_session', { method: 'POST' });
             const data = await res.json();
             if (data.success) {
                 sessionId = data.session_id;
@@ -1143,12 +1153,16 @@ window.wanawanChat = (function() {
     async function poll() {
         if (!isOpen) return;
         try {
-            const res = await fetch(`/api/live_support_api.php?action=poll&last_id=${lastMessageId}`);
+            const res = await fetch(`${apiBase}?action=poll&last_id=${lastMessageId}&_t=${Date.now()}`, {
+                cache: 'no-store',
+                headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate', 'Pragma': 'no-cache' }
+            });
             const data = await res.json();
             if (data.success) {
                 const prevStatus = chatStatus;
                 const prevQueuePos = queuePosition;
                 const prevQueueAhead = queueAhead;
+                const prevQueueTotal = queueTotal;
 
                 chatStatus = data.status;
                 queuePosition = data.queue_position || 0;
@@ -1156,7 +1170,12 @@ window.wanawanChat = (function() {
                 queueTotal = data.queue_total || 0;
                 assignedAdminName = data.assigned_admin_name;
 
-                if (prevStatus !== chatStatus || (chatStatus === 'queued' && (prevQueuePos !== queuePosition || prevQueueAhead !== queueAhead))) {
+                if (data.session_id && data.session_id !== sessionId) {
+                    sessionId = data.session_id;
+                    lastMessageId = 0;
+                }
+
+                if (prevStatus !== chatStatus || (chatStatus === 'queued' && (prevQueuePos !== queuePosition || prevQueueAhead !== queueAhead || prevQueueTotal !== queueTotal))) {
                     updateStatusHeader();
                     if (chatStatus === 'closed') {
                         renderClosedSessionCard();
@@ -1197,7 +1216,7 @@ window.wanawanChat = (function() {
         try {
             const formData = new FormData();
             formData.append('text', text);
-            const res = await fetch('/api/live_support_api.php?action=send_message', {
+            const res = await fetch(apiBase + '?action=send_message', {
                 method: 'POST',
                 body: formData
             });
@@ -1223,9 +1242,8 @@ window.wanawanChat = (function() {
     }
 
     async function requestAdmin() {
-        if (chatStatus === 'queued') {
-            alert('คำขอของคุณอยู่ในคิวรอเรียบร้อยแล้วครับ เจ้าหน้าที่กำลังจะมารับสาย');
-            return;
+        if (initPromise) {
+            await initPromise;
         }
         if (chatStatus === 'active') {
             alert(`คุณกำลังสนทนากับ Super Admin: ${assignedAdminName} อยู่แล้วครับ`);
@@ -1233,9 +1251,10 @@ window.wanawanChat = (function() {
         }
 
         try {
-            const res = await fetch('/api/live_support_api.php?action=request_admin', { method: 'POST' });
+            const res = await fetch(apiBase + '?action=request_admin', { method: 'POST' });
             const data = await res.json();
             if (data.success) {
+                const wasClosed = (chatStatus === 'closed');
                 if (data.session_id) sessionId = data.session_id;
                 chatStatus = data.status;
                 queuePosition = data.queue_position || 1;
@@ -1244,7 +1263,10 @@ window.wanawanChat = (function() {
                 updateStatusHeader();
                 const existingClosed = document.getElementById('wanawan-closed-session-card');
                 if (existingClosed) existingClosed.remove();
-                if (data.system_message) {
+                if (wasClosed || (data.messages && data.messages.length > 0)) {
+                    lastMessageId = 0;
+                    renderMessages(data.messages, true);
+                } else if (data.system_message) {
                     renderMessages([{
                         message_id: lastMessageId + 1,
                         sender_type: 'system',
@@ -1252,7 +1274,11 @@ window.wanawanChat = (function() {
                         message_text: data.system_message,
                         created_at: new Date().toISOString()
                     }]);
-                    playChime();
+                }
+                playChime();
+                poll();
+                if (!pollInterval) {
+                    pollInterval = setInterval(poll, 1500);
                 }
             }
         } catch (err) {
@@ -1263,7 +1289,7 @@ window.wanawanChat = (function() {
     async function cancelQueue() {
         if (!confirm('ต้องการยกเลิกการรอคิวติดต่อ Super Admin ใช่หรือไม่?')) return;
         try {
-            const res = await fetch('/api/live_support_api.php?action=cancel_queue', { method: 'POST' });
+            const res = await fetch(apiBase + '?action=cancel_queue', { method: 'POST' });
             const data = await res.json();
             if (data.success) {
                 chatStatus = 'bot';
@@ -1293,7 +1319,7 @@ window.wanawanChat = (function() {
                 poll();
             }
             if (!pollInterval) {
-                pollInterval = setInterval(poll, 2500);
+                pollInterval = setInterval(poll, 1500);
             }
             setTimeout(() => {
                 const inp = document.getElementById('wanawan-chat-input');
@@ -1324,7 +1350,7 @@ window.wanawanChat = (function() {
                 poll();
             }
             if (!pollInterval) {
-                pollInterval = setInterval(poll, 2500);
+                pollInterval = setInterval(poll, 1500);
             }
             setTimeout(() => {
                 const inp = document.getElementById('wanawan-chat-input');
@@ -1347,6 +1373,20 @@ window.wanawanChat = (function() {
         sendMessage(text);
     }
 
+    async function openAndRequestAdmin() {
+        openChat();
+        if (initPromise) {
+            await initPromise;
+        }
+        if (chatStatus === 'queued') {
+            return;
+        }
+        if (chatStatus === 'active') {
+            return;
+        }
+        await requestAdmin();
+    }
+
     // Auto init on page load
     document.addEventListener('DOMContentLoaded', () => {
         initUI();
@@ -1355,6 +1395,7 @@ window.wanawanChat = (function() {
 
     return {
         openChat,
+        openAndRequestAdmin,
         startNewChat,
         toggleChat,
         dismissMascot,

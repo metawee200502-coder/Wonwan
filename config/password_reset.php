@@ -5,9 +5,15 @@ function passwordResetBaseUrl(): string
 {
     $host = strtolower((string) ($_SERVER['HTTP_HOST'] ?? 'wanawan_project.test'));
     $allowed = ['wanawan_project.test', 'localhost'];
+    $siteHost = '';
+    if (is_file(__DIR__ . '/db.local.php')) {
+        $__cfg = require __DIR__ . '/db.local.php';
+        $siteHost = is_array($__cfg) ? strtolower((string) ($__cfg['site_host'] ?? '')) : '';
+        if ($siteHost !== '') $allowed[] = $siteHost;
+    }
     $hostOnly = preg_replace('/:\d+$/', '', $host);
     if (!in_array($hostOnly, $allowed, true)) {
-        return 'http://wanawan_project.test';
+        return $siteHost !== '' ? 'https://' . $siteHost : 'http://wanawan_project.test';
     }
     $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
     return $scheme . '://' . $host;

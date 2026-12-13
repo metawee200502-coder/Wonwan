@@ -215,9 +215,75 @@ $active_menu = 'revenue';
         
         .header-actions { display: flex; gap: 12px; }
         .btn-outline { background: white; border: 1px solid #e2e8f0; padding: 10px 16px; border-radius: 8px; color: #475569; font-size: 13px; font-family: inherit; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: all 0.2s; }
-        .btn-outline:hover { background: #f1f5f9; border-color: #cbd5e1; color: #0f172a; }
+        .btn-outline:hover:not(:disabled) { background: #f1f5f9; border-color: #cbd5e1; color: #0f172a; }
+        .btn-outline:disabled { opacity: 0.92; cursor: wait; }
+        .btn-outline.loading { background: #f8fafc; color: #044b3f; border-color: #044b3f; }
+        .btn-outline.success { background: #15803d !important; color: white !important; border-color: #15803d !important; }
         .btn-dark { background: #0f172a; border: none; padding: 10px 16px; border-radius: 8px; color: white; font-size: 13px; font-family: inherit; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; transition: background 0.2s; }
         .btn-dark:hover { background: #1e293b; }
+
+        @keyframes btnSpin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .spin-icon { animation: btnSpin 0.75s linear infinite; display: inline-block; }
+
+        /* Export dropdown */
+        .export-wrap { position: relative; }
+        .export-menu {
+            display: none;
+            position: absolute;
+            right: 0;
+            top: calc(100% + 8px);
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.05);
+            min-width: 270px;
+            z-index: 200;
+            overflow: hidden;
+            text-align: left;
+        }
+        .export-wrap.open .export-menu { display: block; }
+        .export-menu .menu-section-label {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #8c9b96;
+            padding: 9px 16px 4px 16px;
+            background: #fafdfc;
+        }
+        .export-menu a {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 16px;
+            font-size: 13px;
+            color: #334155;
+            text-decoration: none;
+            font-weight: 500;
+            transition: background 0.15s, color 0.15s;
+        }
+        .export-menu a:hover {
+            background: #f0fdf4;
+            color: #166534;
+        }
+        .export-menu a i {
+            width: 16px;
+            text-align: center;
+            color: #64748b;
+            font-size: 13px;
+            transition: color 0.15s;
+        }
+        .export-menu a:hover i {
+            color: #166534;
+        }
+        .export-menu hr {
+            border: none;
+            border-top: 1px solid #f1f5f9;
+            margin: 4px 0;
+        }
         
         /* Dashboard Layout */
         .dashboard-grid { display: grid; grid-template-columns: 380px 1fr; gap: 20px; margin-bottom: 25px; align-items: stretch; }
@@ -358,7 +424,37 @@ $active_menu = 'revenue';
                 <div class="page-subtitle">ภาพรวมรายได้ค่าธรรมเนียมส่วนต่าง (GP) ยอดเงินที่สามารถถอนได้ และประวัติการทำรายการทางการเงินทั้งหมด</div>
             </div>
             <div class="header-actions">
-                <button class="btn-outline"><i class="fas fa-file-export"></i> ส่งออกรายงาน (Export)</button>
+                <div class="export-wrap" id="exportWrap">
+                    <button type="button" class="btn-outline" id="exportBtn">
+                        <i class="fas fa-file-export"></i> ส่งออกรายงาน (Export)
+                        <i class="fas fa-chevron-down" style="font-size: 10px; margin-left: 4px; color: #94a3b8;"></i>
+                    </button>
+                    <div class="export-menu" id="exportMenu">
+                        <div class="menu-section-label">รายงานการเงิน & ค่า GP</div>
+                        <a href="#" onclick="doRevenueExport('gp_revenue');return false;">
+                            <i class="fas fa-coins" style="color:#10b981;"></i>
+                            ประวัติรายได้จากค่า GP (.xlsx)
+                        </a>
+                        <a href="#" onclick="doRevenueExport('withdrawals');return false;">
+                            <i class="fas fa-money-bill-wave" style="color:#0ea5e9;"></i>
+                            ประวัติการถอนเงินระบบ (.xlsx)
+                        </a>
+                        <a href="#" onclick="doRevenueExport('revenue_statement');return false;">
+                            <i class="fas fa-file-invoice-dollar" style="color:#8b5cf6;"></i>
+                            Statement สรุปภาพรวมรายได้ (.xlsx)
+                        </a>
+                        <hr>
+                        <div class="menu-section-label">สถิติและภาพรวมแพลตฟอร์ม</div>
+                        <a href="#" onclick="doRevenueExport('summary');return false;">
+                            <i class="fas fa-chart-line" style="color:#f59e0b;"></i>
+                            สรุปยอดขายแยกรายเดือน/ร้านค้า (.xlsx)
+                        </a>
+                        <a href="#" onclick="doRevenueExport('orders');return false;">
+                            <i class="fas fa-shopping-cart" style="color:#64748b;"></i>
+                            ประวัติคำสั่งซื้อทั้งหมด (.xlsx)
+                        </a>
+                    </div>
+                </div>
                 <button class="btn-dark" onclick="location.reload()"><i class="fas fa-sync-alt"></i> รีเฟรชสถานะ</button>
             </div>
         </div>
@@ -805,6 +901,96 @@ $active_menu = 'revenue';
         window.onclick = function(e) {
             if (e.target.classList.contains('modal')) {
                 e.target.classList.remove('open');
+            }
+        }
+
+        // ─── Export Dropdown & Real Excel Download ─────────────────────────
+        const exportWrap = document.getElementById('exportWrap');
+        const exportBtn  = document.getElementById('exportBtn');
+
+        if (exportBtn && exportWrap) {
+            exportBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (exportBtn.disabled) return;
+                exportWrap.classList.toggle('open');
+            });
+
+            document.addEventListener('click', () => {
+                exportWrap.classList.remove('open');
+            });
+
+            const exportMenu = document.getElementById('exportMenu');
+            if (exportMenu) {
+                exportMenu.addEventListener('click', (e) => e.stopPropagation());
+            }
+        }
+
+        async function doRevenueExport(type) {
+            if (!exportBtn || exportBtn.disabled) return;
+            if (exportWrap) exportWrap.classList.remove('open');
+
+            // ดึงค่าปีและเดือนจากฟิลเตอร์ในหน้า revenue
+            const yearSelect = document.querySelector('select[name="stat_year"]');
+            const monthSelect = document.querySelector('select[name="stat_month"]');
+            const yearVal = yearSelect ? yearSelect.value : '<?= $statYear ?>';
+            const monthVal = monthSelect && monthSelect.value !== '0' ? monthSelect.value : '<?= $statMonth ?: "" ?>';
+
+            let queryParams = '?type=' + encodeURIComponent(type);
+            if (yearVal) queryParams += '&year=' + encodeURIComponent(yearVal);
+            if (monthVal && monthVal !== '0') queryParams += '&month=' + encodeURIComponent(monthVal);
+
+            const originalHtml = exportBtn.innerHTML;
+            exportBtn.disabled = true;
+            exportBtn.classList.add('loading');
+            exportBtn.innerHTML = `
+                <i class="fas fa-spinner spin-icon"></i> กำลังเตรียมชีท...
+            `;
+
+            try {
+                const res = await fetch('admin_export.php' + queryParams);
+                if (!res.ok) {
+                    throw new Error('Export request failed: ' + res.status);
+                }
+
+                const disposition = res.headers.get('Content-Disposition') || '';
+                const match = disposition.match(/filename="?([^";]+)"?/);
+                const filename = match ? match[1] : `revenue_${type}_export.xlsx`;
+
+                const blob = await res.blob();
+                const downloadUrl = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = downloadUrl;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+
+                setTimeout(() => {
+                    document.body.removeChild(a);
+                    window.URL.revokeObjectURL(downloadUrl);
+                }, 1500);
+
+                exportBtn.classList.remove('loading');
+                exportBtn.classList.add('success');
+                exportBtn.innerHTML = `
+                    <i class="fas fa-check"></i> ดาวน์โหลดสำเร็จ!
+                `;
+
+                setTimeout(() => {
+                    exportBtn.innerHTML = originalHtml;
+                    exportBtn.disabled = false;
+                    exportBtn.classList.remove('success');
+                }, 2200);
+
+            } catch (err) {
+                console.error('Revenue Export Error:', err);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'ผิดพลาด',
+                    text: 'เกิดข้อผิดพลาดในการสร้างไฟล์ Excel กรุณาลองใหม่อีกครั้ง'
+                });
+                exportBtn.innerHTML = originalHtml;
+                exportBtn.disabled = false;
+                exportBtn.classList.remove('loading', 'success');
             }
         }
     </script>

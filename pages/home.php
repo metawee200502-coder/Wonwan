@@ -79,8 +79,9 @@ try {
     }
 
     // ─── สถิติ ─────────────────────────────────────────────
-    $stat_books = $pdo->query("SELECT COUNT(*) FROM books")->fetchColumn();
-    $stat_users = $pdo->query("SELECT COUNT(*) FROM users")->fetchColumn();
+    $stat_books      = $pdo->query("SELECT COUNT(*) FROM books")->fetchColumn();
+    $stat_users      = $pdo->query("SELECT COUNT(*) FROM users")->fetchColumn();
+    $stat_publishers = $pdo->query("SELECT COUNT(*) FROM publishers WHERE status='approved'")->fetchColumn();
 
     // ─── หนังสือมาใหม่ (newest 12) ───────────────────────────
     $newestStmt = $pdo->query("
@@ -510,7 +511,7 @@ try {
     }
     @media (max-width: 768px) {
         .page-wrap { padding: 0 16px; }
-        .hero-section { flex-direction: column; }
+        .hero-section { flex-direction: column; gap: 20px; }
         .hero-img-box { max-width: 100%; width: 100%; }
         .book-grid { grid-template-columns: repeat(2, 1fr); }
         .dt-cards { grid-template-columns: 1fr; }
@@ -527,66 +528,213 @@ try {
             padding: 10px 8px;
         }
     }
+    /* ─── Mobile (≤480px) ─────────────────────────────────────── */
     @media (max-width: 480px) {
         .book-grid { grid-template-columns: repeat(2, 1fr); }
-        
-        /* จัด Layout แบบ Side-by-side (ซ้าย=ข้อความ, ขวา=พรีวิวหนังสือ) บนมือถือ */
-        .hero-section { 
-            padding: 16px 0 24px !important; 
-            gap: 12px !important; 
-            flex-direction: row !important; 
+
+        /* Hero: content บน → card หนังสือล่าง เต็มความกว้าง */
+        .hero-section {
+            flex-direction: column !important;
+            padding: 20px 0 16px !important;
+            gap: 16px !important;
+            align-items: stretch !important;
+            width: 100% !important;
+        }
+
+        /* ── ข้อความ Hero ────────────────────────────── */
+        .hero-content {
+            flex: none !important;
+            max-width: 100% !important;
+            width: 100% !important;
+            text-align: left !important;
+        }
+        .hero-content h1 {
+            font-size: 22px !important;
+            margin: 0 0 8px !important;
+            display: flex !important;
             align-items: center !important;
+            gap: 8px !important;
         }
-        .hero-content { text-align: left !important; flex: 1; min-width: 0; }
-        .hero-content h1 { font-size: 20px !important; margin: 0 0 4px !important; }
-        .hero-content .hero-quote { font-size: 10px !important; margin: 0 0 12px !important; line-height: 1.4 !important; }
-        .hero-stats { justify-content: flex-start !important; gap: 14px !important; }
-        .hero-stat .num { font-size: 18px !important; }
-        .hero-stat .lbl { font-size: 9px !important; }
-        
+        .hero-content h1::before {
+            content: '\2605';
+            color: #f5a623;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+        .hero-content .hero-quote {
+            font-size: 13px !important;
+            margin: 0 0 14px !important;
+            line-height: 1.6 !important;
+        }
+        .hero-stats {
+            gap: 32px !important;
+            justify-content: flex-start !important;
+        }
+        .hero-stat .num { font-size: 26px !important; }
+        .hero-stat .lbl { font-size: 12px !important; }
+
+        /* ── Book card: เต็มความกว้าง แนวนอน ──────── */
         .hero-img-box {
-            flex: 0 0 160px !important;
-            height: 240px !important;
+            flex: none !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            height: auto !important;
+            min-height: 168px !important;
+            border-radius: 16px !important;
+            overflow: hidden !important;
+            position: relative !important;
         }
+
+        /* slide: รูปซ้าย | รายละเอียดขวา */
         .top-book-slide {
-            grid-template-columns: 1fr !important;
-            grid-template-rows: auto 1fr !important;
+            display: grid !important;
+            grid-template-columns: 120px 1fr !important;
+            grid-template-rows: 1fr !important;
+            height: 100% !important;
+            min-height: 168px !important;
+            opacity: 0 !important;
+            visibility: hidden !important;
+            position: absolute !important;
+            inset: 0 !important;
+            transform: translateX(8px) !important;
+            transition: opacity .5s ease, transform .5s ease, visibility .5s !important;
         }
-        .top-book-cover { padding: 12px 10px 0 !important; background: transparent !important; }
-        .top-book-cover img { width: 100px !important; height: 145px !important; margin: 0 auto; box-shadow: 0 4px 12px rgba(0,0,0,0.15) !important; }
-        .top-book-detail { position: static !important; padding: 6px 10px 12px !important; align-items: center !important; text-align: center !important; background: transparent !important; justify-content: flex-start !important; }
-        .top-book-detail h3 { font-size: 13px !important; margin: 0 0 2px !important; -webkit-line-clamp: 2 !important; white-space: normal !important; }
-        .top-book-author, .top-book-store, .top-book-sold { display: none !important; }
-        .top-book-price { font-size: 14.5px !important; margin-top: 4px !important; }
-        .top-book-rank { top: 6px !important; left: 6px !important; right: auto !important; font-size: 8px !important; padding: 2px 6px !important; z-index: 10 !important; }
-        
-        /* แก้ไขจุดนำทาง (Slider dots) ให้เป็นจุดเล็กๆ ไม่ยืดบังหนังสือ */
-        .top-book-dots { right: 0 !important; left: 0 !important; bottom: 8px !important; justify-content: center !important; align-items: center !important; gap: 4px !important; width: 100% !important; height: auto !important; }
-        .top-book-dot { width: 5px !important; height: 5px !important; min-width: 5px !important; max-width: 5px !important; min-height: 5px !important; max-height: 5px !important; border-radius: 50% !important; }
-        .top-book-dot.active { width: 14px !important; max-width: 14px !important; border-radius: 4px !important; }
-        
-        /* ย่อ Digital Twin section ให้กินที่น้อยลง */
+        .top-book-slide.active {
+            opacity: 1 !important;
+            visibility: visible !important;
+            transform: none !important;
+            position: relative !important;
+        }
+        .top-book-cover {
+            padding: 14px 10px 14px 14px !important;
+            background: linear-gradient(145deg, #edd7db, #faede7) !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            flex-shrink: 0 !important;
+        }
+        .top-book-cover img {
+            width: 85px !important;
+            height: 120px !important;
+            border-radius: 7px !important;
+            object-fit: cover !important;
+            box-shadow: 0 5px 14px rgba(48,33,37,.22) !important;
+            margin: 0 !important;
+        }
+        .top-book-detail {
+            position: relative !important;
+            padding: 14px 14px 18px 12px !important;
+            align-items: flex-start !important;
+            text-align: left !important;
+            background: #fffaf7 !important;
+            justify-content: center !important;
+            display: flex !important;
+            flex-direction: column !important;
+            min-width: 0 !important;
+        }
+        .top-book-rank {
+            position: absolute !important;
+            top: 10px !important;
+            right: 10px !important;
+            left: auto !important;
+            font-size: 10px !important;
+            padding: 3px 9px !important;
+            z-index: 5 !important;
+            background: #f6dce6 !important;
+            color: #ae5275 !important;
+            border-radius: 20px !important;
+            font-weight: 700 !important;
+        }
+        .top-book-detail h3 {
+            font-size: 14px !important;
+            margin: 0 0 4px !important;
+            line-height: 1.3 !important;
+            -webkit-line-clamp: 2 !important;
+            white-space: normal !important;
+            padding-right: 48px !important;
+            display: -webkit-box !important;
+            -webkit-box-orient: vertical !important;
+            overflow: hidden !important;
+        }
+        .top-book-author {
+            display: block !important;
+            font-size: 11px !important;
+            color: var(--text-muted) !important;
+            margin: 0 0 1px !important;
+            white-space: nowrap !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+            max-width: 100% !important;
+        }
+        .top-book-store {
+            display: block !important;
+            font-size: 11px !important;
+            color: var(--text-muted) !important;
+            margin: 0 0 8px !important;
+            white-space: nowrap !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+            max-width: 100% !important;
+        }
+        .top-book-price {
+            font-size: 17px !important;
+            font-weight: 700 !important;
+            color: #c56689 !important;
+            margin-top: 0 !important;
+        }
+        .top-book-sold {
+            display: block !important;
+            font-size: 11px !important;
+            color: #9a858d !important;
+            margin-top: 3px !important;
+        }
+
+        /* dots */
+        .top-book-dots {
+            position: absolute !important;
+            right: 0 !important; left: 0 !important; bottom: 8px !important;
+            justify-content: center !important;
+            align-items: center !important;
+            gap: 5px !important;
+            width: 100% !important;
+        }
+        .top-book-dot {
+            width: 6px !important; height: 6px !important;
+            min-width: 6px !important; max-width: 6px !important;
+            min-height: 6px !important; max-height: 6px !important;
+            border-radius: 50% !important;
+        }
+        .top-book-dot.active {
+            width: 16px !important;
+            max-width: 16px !important;
+            border-radius: 5px !important;
+        }
+
+        /* Digital Twin section */
         .dt-section { padding: 32px 0 28px !important; }
         .dt-section h2 { font-size: 20px !important; margin: 0 0 6px !important; }
         .dt-section .dt-sub { font-size: 13px !important; margin: 0 0 20px !important; line-height: 1.5 !important; }
-        
-        .dt-search { padding: 4px 12px !important; margin: 0 auto 20px !important; gap: 8px !important; border-radius: 50px !important; max-width: 90% !important; min-height: 34px !important; height: 34px !important; align-items: center !important; }
+        .dt-search { padding: 4px 12px !important; margin: 0 auto 20px !important; gap: 8px !important;
+            border-radius: 50px !important; max-width: 90% !important;
+            min-height: 34px !important; height: 34px !important; align-items: center !important; }
         .dt-search input { font-size: 12px !important; line-height: normal !important; margin: 0 !important; }
-        .dt-search .send-btn { 
-            width: 24px !important; height: 24px !important; 
-            min-width: 24px !important; max-width: 24px !important; 
-            min-height: 24px !important; max-height: 24px !important; 
-            padding: 0 !important; border-radius: 50% !important; 
+        .dt-search .send-btn {
+            width: 24px !important; height: 24px !important;
+            min-width: 24px !important; max-width: 24px !important;
+            min-height: 24px !important; max-height: 24px !important;
+            padding: 0 !important; border-radius: 50% !important;
             display: flex !important; align-items: center !important; justify-content: center !important;
-            box-sizing: border-box !important;
         }
-        .dt-search .send-btn svg { width: 11px !important; height: 11px !important; margin: 0 !important; }
-        
+        .dt-search .send-btn svg { width: 11px !important; height: 11px !important; }
         .dt-cards { gap: 10px !important; grid-template-columns: repeat(2, 1fr) !important; }
-        .dt-card { padding: 12px 10px 10px !important; border-radius: 12px !important; display: flex !important; flex-direction: column !important; align-items: center !important; text-align: center !important; }
+        .dt-card { padding: 12px 10px 10px !important; border-radius: 12px !important;
+            display: flex !important; flex-direction: column !important;
+            align-items: center !important; text-align: center !important; }
         .dt-card-ico { width: 28px !important; height: 28px !important; font-size: 14px !important; margin-bottom: 8px !important; }
         .dt-card h3 { font-size: 12px !important; margin: 0 0 4px !important; white-space: nowrap; }
-        .dt-card p { font-size: 9.5px !important; line-height: 1.35 !important; margin: 0 0 10px !important; display: -webkit-box !important; -webkit-line-clamp: 3 !important; -webkit-box-orient: vertical !important; overflow: hidden !important; }
+        .dt-card p { font-size: 9.5px !important; line-height: 1.35 !important; margin: 0 0 10px !important;
+            display: -webkit-box !important; -webkit-line-clamp: 3 !important;
+            -webkit-box-orient: vertical !important; overflow: hidden !important; }
         .dt-card a { font-size: 10px !important; margin-top: auto !important; }
     }
     </style>

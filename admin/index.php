@@ -303,10 +303,73 @@ $active_menu = 'dashboard';
             cursor: pointer;
             display: flex;
             align-items: center;
-            gap: 6px;
-            transition: background-color 0.2s;
+            gap: 8px;
+            transition: all 0.2s ease;
         }
-        .btn-export:hover { background-color: #23584f; }
+        .btn-export:hover:not(:disabled) { background-color: #23584f; }
+        .btn-export:disabled { opacity: 0.92; cursor: wait; }
+        .btn-export.loading { background-color: #23584f; }
+        .btn-export.success { background-color: #15803d !important; }
+
+        @keyframes btnSpin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .spin-icon { animation: btnSpin 0.75s linear infinite; }
+
+        /* Export dropdown */
+        .export-wrap { position: relative; }
+        .export-menu {
+            display: none;
+            position: absolute;
+            right: 0;
+            top: calc(100% + 8px);
+            background: #ffffff;
+            border: 1px solid #cde3db;
+            border-radius: var(--radius-md);
+            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.05);
+            min-width: 260px;
+            z-index: 200;
+            overflow: hidden;
+            text-align: left;
+        }
+        .export-wrap.open .export-menu { display: block; }
+        .export-menu .menu-section-label {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #8c9b96;
+            padding: 9px 16px 4px 16px;
+            background: #fafdfc;
+        }
+        .export-menu a {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 16px;
+            font-size: var(--text-sm);
+            color: var(--text-dark);
+            text-decoration: none;
+            transition: background 0.15s, color 0.15s;
+        }
+        .export-menu a:hover {
+            background: #eef7f4;
+            color: var(--accent-green);
+        }
+        .export-menu a svg {
+            color: #52796f;
+            flex-shrink: 0;
+            transition: color 0.15s;
+        }
+        .export-menu a:hover svg {
+            color: var(--accent-green);
+        }
+        .export-menu hr {
+            border: none;
+            border-top: 1px solid #e2e8f0;
+            margin: 4px 0;
+        }
 
         .page-body {
             padding: 28px;
@@ -599,10 +662,43 @@ $active_menu = 'dashboard';
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                 <input type="text" placeholder="ค้นหาบันทึกข้อมูล...">
             </div>
-            <button class="btn-export" onclick="window.print()">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                ส่งออกข้อมูล
-            </button>
+            <!-- Export dropdown -->
+            <div class="export-wrap" id="exportWrap">
+                <button type="button" class="btn-export" id="exportBtn">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                    ส่งออกข้อมูล
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div class="export-menu" id="exportMenu">
+                    <div class="menu-section-label">รายงานหลัก (Core Reports)</div>
+                    <a href="#" onclick="doAdminExport('orders');return false;">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
+                        ประวัติคำสั่งซื้อทั้งระบบ (.xlsx)
+                    </a>
+                    <a href="#" onclick="doAdminExport('stock');return false;">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path></svg>
+                        รายการสต็อกสินค้าทั้งระบบ (.xlsx)
+                    </a>
+                    <a href="#" onclick="doAdminExport('summary');return false;">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+                        สรุปยอดขาย & ค่า GP แพลตฟอร์ม (.xlsx)
+                    </a>
+                    <hr>
+                    <div class="menu-section-label">สถิติ & ทะเบียนร้านค้า</div>
+                    <a href="#" onclick="doAdminExport('leaderboard');return false;">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                        อันดับร้านค้า & หนังสือขายดี (.xlsx)
+                    </a>
+                    <a href="#" onclick="doAdminExport('sellers');return false;">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                        ทะเบียนร้านค้า & สำนักพิมพ์ (.xlsx)
+                    </a>
+                </div>
+            </div>
         </div>
 
         <div class="page-body">
@@ -715,9 +811,9 @@ $active_menu = 'dashboard';
                         </div>
                             <div class="lb-controls">
                                 <?= $selectedMonth ? 'ประจำเดือน' : 'รายปี' ?>
-                                <button class="lb-btn" onclick="window.print()">
+                                <button class="lb-btn" onclick="doAdminExport('leaderboard')">
                                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                                    Export
+                                    Export (.xlsx)
                                 </button>
                             </div>
                         </div>
@@ -1113,6 +1209,94 @@ $active_menu = 'dashboard';
                     }
                 }
             });
+        }
+
+        // ─── Export Dropdown & Real Excel Download (สไตล์เดียวกับระบบร้านค้า) ─────────
+        const exportWrap = document.getElementById('exportWrap');
+        const exportBtn  = document.getElementById('exportBtn');
+
+        if (exportBtn && exportWrap) {
+            exportBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (exportBtn.disabled) return;
+                exportWrap.classList.toggle('open');
+            });
+
+            document.addEventListener('click', () => {
+                exportWrap.classList.remove('open');
+            });
+
+            const exportMenu = document.getElementById('exportMenu');
+            if (exportMenu) {
+                exportMenu.addEventListener('click', (e) => e.stopPropagation());
+            }
+        }
+
+        async function doAdminExport(type) {
+            if (!exportBtn || exportBtn.disabled) return;
+            if (exportWrap) exportWrap.classList.remove('open');
+
+            // ดึงค่าปีและเดือนจากฟิลเตอร์ของหน้าจอ
+            const yearSelect = document.querySelector('select[name="year"]');
+            const monthSelect = document.querySelector('select[name="month"]');
+            const yearVal = yearSelect ? yearSelect.value : '';
+            const monthVal = monthSelect ? monthSelect.value : '';
+
+            let queryParams = '?type=' + encodeURIComponent(type);
+            if (yearVal) queryParams += '&year=' + encodeURIComponent(yearVal);
+            if (monthVal) queryParams += '&month=' + encodeURIComponent(monthVal);
+
+            const originalHtml = exportBtn.innerHTML;
+            exportBtn.disabled = true;
+            exportBtn.classList.add('loading');
+            exportBtn.innerHTML = `
+                <svg class="spin-icon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg>
+                กำลังเตรียมชีท...
+            `;
+
+            try {
+                const res = await fetch('admin_export.php' + queryParams);
+                if (!res.ok) {
+                    throw new Error('Export request failed: ' + res.status);
+                }
+
+                const disposition = res.headers.get('Content-Disposition') || '';
+                const match = disposition.match(/filename="?([^";]+)"?/);
+                const filename = match ? match[1] : `admin_${type}_export.xlsx`;
+
+                const blob = await res.blob();
+                const downloadUrl = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = downloadUrl;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+
+                setTimeout(() => {
+                    document.body.removeChild(a);
+                    window.URL.revokeObjectURL(downloadUrl);
+                }, 1500);
+
+                exportBtn.classList.remove('loading');
+                exportBtn.classList.add('success');
+                exportBtn.innerHTML = `
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    ดาวน์โหลดสำเร็จ!
+                `;
+
+                setTimeout(() => {
+                    exportBtn.innerHTML = originalHtml;
+                    exportBtn.disabled = false;
+                    exportBtn.classList.remove('success');
+                }, 2200);
+
+            } catch (err) {
+                console.error('Admin Export Error:', err);
+                alert('เกิดข้อผิดพลาดในการสร้างไฟล์ Excel กรุณาลองใหม่อีกครั้ง');
+                exportBtn.innerHTML = originalHtml;
+                exportBtn.disabled = false;
+                exportBtn.classList.remove('loading', 'success');
+            }
         }
     </script>
 </body>

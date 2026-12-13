@@ -1,5 +1,7 @@
 <?php
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 require_once __DIR__.'/../config/config.php';
 
 if(empty($_SESSION['user_id'])){header('Location:login.php');exit;}
@@ -245,8 +247,96 @@ foreach($transactions as $tx) {
         .search-box { position: relative; }
         .search-box input { height: 38px; padding: 0 16px 0 36px; border: 1px solid #e5e7eb; border-radius: 8px; background: #fff; font: inherit; font-size: 13px; width: 240px; outline: none;}
         .search-box svg { position: absolute; left: 12px; top: 11px; color: #9ca3af; width: 16px; height: 16px; }
-        .filter-btn { height: 38px; padding: 0 16px; border: 1px solid #e5e7eb; border-radius: 8px; background: #fff; color: #374151; font-weight: 600; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-family: inherit; }
-        .filter-btn:hover { background: #f9fafb; }
+        .filter-btn { height: 38px; padding: 0 16px; border: 1px solid #e5e7eb; border-radius: 8px; background: #fff; color: #374151; font-weight: 600; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-family: inherit; transition: all .2s; }
+        .filter-btn:hover { background: #f9fafb; border-color: #d1d5db; }
+
+        /* Export Dropdown & Filter Select */
+        .export-wrap { position: relative; display: inline-block; }
+        .export-menu {
+            display: none;
+            position: absolute;
+            right: 0; top: calc(100% + 6px);
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.05);
+            min-width: 260px;
+            z-index: 200;
+            overflow: hidden;
+            animation: fadeInMenu .15s ease-out;
+        }
+        @keyframes fadeInMenu {
+            from { opacity: 0; transform: translateY(-4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .export-wrap.open .export-menu { display: block; }
+        .export-menu .menu-section-label {
+            padding: 8px 16px 4px;
+            font-size: 11px;
+            font-weight: 700;
+            color: #9ca3af;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            background: #fafafa;
+        }
+        .export-menu a {
+            display: flex; align-items: center; gap: 10px;
+            padding: 11px 16px;
+            font-size: 13px; color: #374151; font-weight: 500;
+            text-decoration: none; transition: background .15s, color .15s;
+        }
+        .export-menu a:hover { background: #f0fdf4; color: #166534; }
+        .export-menu hr { border: none; border-top: 1px solid #f3f4f6; margin: 0; }
+
+        .filter-select-wallet {
+            height: 38px;
+            padding: 0 28px 0 12px;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            background: #fff url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e") no-repeat right 8px center/16px;
+            font-family: inherit;
+            font-size: 13px;
+            color: #374151;
+            font-weight: 600;
+            outline: none;
+            cursor: pointer;
+            appearance: none;
+            transition: border-color .2s;
+        }
+        .filter-select-wallet:focus { border-color: #115e59; }
+
+        .filter-btn.btn-export {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+            transition: all .2s ease;
+        }
+        .filter-btn.btn-export:hover:not(:disabled) {
+            background: #f0fdf4;
+            border-color: #a7f3d0;
+            color: #065f46;
+        }
+        .filter-btn.btn-export:disabled {
+            cursor: wait;
+            opacity: 0.95;
+        }
+        .filter-btn.btn-export.loading {
+            background: #f3f4f6;
+            color: #115e59;
+            border-color: #115e59;
+        }
+        .filter-btn.btn-export.success {
+            background: #15803D !important;
+            color: #fff !important;
+            border-color: #15803D !important;
+        }
+
+        @keyframes spinIcon {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .spin-icon { animation: spinIcon 0.75s linear infinite; }
         
         .tx-table { width: 100%; border-collapse: collapse; text-align: left; }
         .tx-table th { padding: 16px; font-size: 13px; font-weight: 600; color: #6b7280; border-bottom: 1px solid #f3f4f6; }
@@ -414,21 +504,54 @@ foreach($transactions as $tx) {
                 
                 <div class="tools-bar">
                     <div class="tabs">
-                        <button class="tx-tab active" data-filter="all">ทั้งหมด (<?=$txAll?>)</button>
-                        <button class="tx-tab" data-filter="earn">รายได้จากยอดขาย (<?=$txEarn?>)</button>
-                        <button class="tx-tab" data-filter="withdraw">การถอนเงิน (<?=$txWithdraw?>)</button>
-                        <button class="tx-tab" data-filter="refund">เงินคืน (<?=$txRefund?>)</button>
+                        <button type="button" class="tx-tab active" data-filter="all">ทั้งหมด (<span id="txCountAll"><?=$txAll?></span>)</button>
+                        <button type="button" class="tx-tab" data-filter="earn">รายได้จากยอดขาย (<span id="txCountEarn"><?=$txEarn?></span>)</button>
+                        <button type="button" class="tx-tab" data-filter="withdraw">การถอนเงิน (<span id="txCountWithdraw"><?=$txWithdraw?></span>)</button>
+                        <button type="button" class="tx-tab" data-filter="refund">เงินคืน (<span id="txCountRefund"><?=$txRefund?></span>)</button>
                     </div>
                     <div class="filters">
                         <div class="search-box">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                            <input type="text" placeholder="ค้นหารหัส, ออเดอร์, ธนาคาร...">
+                            <input type="text" id="txSearchInput" placeholder="ค้นหารหัส, ออเดอร์, ธนาคาร...">
                         </div>
-                        <button class="filter-btn">30 วันล่าสุด</button>
-                        <button class="filter-btn">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
-                            ส่งออก Statement
-                        </button>
+                        <select id="txDateFilterSelect" class="filter-select-wallet" title="กรองตามช่วงเวลา">
+                            <option value="all">ทุกช่วงเวลา</option>
+                            <option value="30">30 วันล่าสุด</option>
+                            <option value="90">90 วันล่าสุด</option>
+                            <option value="365">1 ปีล่าสุด</option>
+                        </select>
+                        <div class="export-wrap" id="exportWrap">
+                            <button type="button" class="filter-btn btn-export" id="exportStatementBtn">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
+                                <span class="btn-text">ส่งออก Statement</span>
+                                <svg class="chevron-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                            </button>
+                            <div class="export-menu" id="exportMenu">
+                                <div class="menu-section-label">สเตทเม้นกระเป๋าเงิน (Wonwan Wallet)</div>
+                                <a href="#" onclick="doWalletExport('wallet_statement');return false;">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#115e59" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                                    <strong>Statement ฉบับเต็มครบทุกชีท (.xlsx)</strong>
+                                </a>
+                                <a href="#" onclick="doWalletExport('wallet_statement', '&days=30');return false;">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2563eb" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                                    Statement 30 วันล่าสุด (.xlsx)
+                                </a>
+                                <a href="#" onclick="doWalletExport('wallet_statement', '&days=90');return false;">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#d97706" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                                    Statement 90 วันล่าสุด (.xlsx)
+                                </a>
+                                <hr>
+                                <div class="menu-section-label">แยกตามประเภทธุรกรรม</div>
+                                <a href="#" onclick="doWalletExport('wallet_earnings');return false;">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2"><path d="M4 19V5a2 2 0 0 1 2-2h13.4a2 2 0 0 1 2 2v14"/><path d="M2 15h10"/><path d="M2 19h10"/></svg>
+                                    เฉพาะประวัติรายได้จากยอดขาย (.xlsx)
+                                </a>
+                                <a href="#" onclick="doWalletExport('wallet_withdrawals');return false;">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
+                                    เฉพาะประวัติการถอนเงิน (.xlsx)
+                                </a>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -450,7 +573,20 @@ foreach($transactions as $tx) {
                                 <td colspan="6" style="text-align:center;padding:40px;color:#9ca3af;">ยังไม่มีประวัติธุรกรรม</td>
                             </tr>
                             <?php else: foreach($transactions as $tx): ?>
-                            <tr class="tx-row" data-type="<?=strtolower($tx['type'])==='earning'?'earn':(strtolower($tx['type'])==='refund'?'refund':'withdraw')?>">
+                            <?php
+                                $typeKey = strtolower($tx['type'])==='earning'?'earn':(strtolower($tx['type'])==='refund'?'refund':'withdraw');
+                                $searchTxt = strtolower(implode(' ', [
+                                    $tx['txn_code'] ?? '',
+                                    $tx['order_number'] ?? '',
+                                    $tx['book_title'] ?? '',
+                                    $tx['bank_account_info'] ?? '',
+                                    $tx['amount'] ?? '',
+                                    $tx['type'] ?? '',
+                                    $tx['status'] ?? '',
+                                    date('d/m/Y', strtotime($tx['created_at']))
+                                ]));
+                            ?>
+                            <tr class="tx-row" data-type="<?=$typeKey?>" data-date="<?=date('Y-m-d', strtotime($tx['created_at']))?>" data-text="<?=htmlspecialchars($searchTxt)?>">
                                 <td>
                                     <div class="tx-date"><?=date('d/m/Y', strtotime($tx['created_at']))?></div>
                                     <div class="tx-time"><?=date('H:i', strtotime($tx['created_at']))?> น.</div>
@@ -497,7 +633,7 @@ foreach($transactions as $tx) {
                                         <div class="tx-detail">คืนเงินออเดอร์ <?=strpos($tx['order_number'] ?? '', 'EXC-FEE-') === 0 ? formatExchangeOrderId((int)explode('-', $tx['order_number'])[2]) : '#' . htmlspecialchars($tx['order_number'] ?? $tx['order_id'] ?? '')?></div>
                                     <?php else: ?>
                                         <?php 
-                                            $bankName = ''; $accNo = ''; $accName = '';
+                                             $bankName = ''; $accNo = ''; $accName = '';
                                             if (preg_match('/ธนาคาร:\s*(.*?)\nชื่อบัญชี:\s*(.*?)\nเลขบัญชี:\s*(.*)/', $tx['bank_account_info'], $matches)) {
                                                 $bankName = trim($matches[1]);
                                                 $accName = trim($matches[2]);
@@ -519,13 +655,17 @@ foreach($transactions as $tx) {
                                     <?php endif; ?>
                                 </td>
                             </tr>
-                            <?php endforeach; endif; ?>
+                            <?php endforeach; ?>
+                            <tr id="txEmptyFilterRow" style="display:none;">
+                                <td colspan="6" style="text-align:center;padding:40px;color:#9ca3af;">ไม่พบรายการธุรกรรมที่ตรงกับการค้นหาหรือตัวกรองที่เลือก</td>
+                            </tr>
+                            <?php endif; ?>
                         </tbody>
                     </table>
                 </div>
                 
                 <div class="pagination">
-                    <span>แสดง <?=$txAll?> จากทั้งหมด <?=$txAll?> รายการ</span>
+                    <span id="txPaginationText">แสดง <span id="txShownCount"><?=$txAll?></span> จากทั้งหมด <?=$txAll?> รายการ</span>
                     <div class="page-controls">
                         <button class="page-btn">ก่อนหน้า</button>
                         <button class="page-btn active">1</button>
@@ -743,23 +883,149 @@ foreach($transactions as $tx) {
         <?php endif; ?>
     <?php endif; ?>
     
+    // ── Filter and Search Logic ───────────────────────────────────────────
+    function applyTxFilters() {
+        const activeTab = document.querySelector('.tx-tab.active')?.dataset.filter || 'all';
+        const searchQuery = (document.getElementById('txSearchInput')?.value || '').trim().toLowerCase();
+        const dateLimit = document.getElementById('txDateFilterSelect')?.value || 'all';
+        const now = new Date();
+        let visibleCount = 0;
+
+        const rows = document.querySelectorAll('.tx-row');
+        rows.forEach(row => {
+            const type = row.dataset.type;
+            const rowDateStr = row.dataset.date;
+            const rowText = row.dataset.text || '';
+
+            // Tab condition
+            let matchTab = (activeTab === 'all' || type === activeTab);
+
+            // Date condition
+            let matchDate = true;
+            if (dateLimit !== 'all' && rowDateStr) {
+                const days = parseInt(dateLimit, 10);
+                const rowDate = new Date(rowDateStr);
+                const diffTime = now.getTime() - rowDate.getTime();
+                const diffDays = diffTime / (1000 * 3600 * 24);
+                if (diffDays > days) {
+                    matchDate = false;
+                }
+            }
+
+            // Search query condition
+            let matchSearch = true;
+            if (searchQuery) {
+                matchSearch = rowText.includes(searchQuery);
+            }
+
+            if (matchTab && matchDate && matchSearch) {
+                row.style.display = '';
+                visibleCount++;
+            } else {
+                row.style.display = 'none';
+            }
+        });
+
+        const emptyRow = document.getElementById('txEmptyFilterRow');
+        if (emptyRow) {
+            emptyRow.style.display = (visibleCount === 0 && rows.length > 0) ? '' : 'none';
+        }
+
+        const countEl = document.getElementById('txShownCount');
+        if (countEl) {
+            countEl.textContent = visibleCount;
+        }
+    }
+
     document.querySelectorAll('.tx-tab').forEach(btn => {
         btn.addEventListener('click', function() {
-            document.querySelectorAll('.tx-tab').forEach(b => {
-                b.classList.remove('active');
-            });
+            document.querySelectorAll('.tx-tab').forEach(b => b.classList.remove('active'));
             this.classList.add('active');
-            
-            const filter = this.dataset.filter;
-            document.querySelectorAll('.tx-row').forEach(row => {
-                if(filter === 'all' || row.dataset.type === filter) {
-                    row.style.display = '';
-                } else {
-                    row.style.display = 'none';
-                }
-            });
+            applyTxFilters();
         });
     });
+
+    document.getElementById('txSearchInput')?.addEventListener('input', applyTxFilters);
+    document.getElementById('txDateFilterSelect')?.addEventListener('change', applyTxFilters);
+
+    // ── Export Statement Logic & Animated Download ─────────────────────────
+    const exportWrap = document.getElementById('exportWrap');
+    const exportBtn  = document.getElementById('exportStatementBtn');
+
+    if (exportBtn && exportWrap) {
+        exportBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (exportBtn.disabled) return;
+            exportWrap.classList.toggle('open');
+        });
+        document.addEventListener('click', () => exportWrap.classList.remove('open'));
+        document.getElementById('exportMenu')?.addEventListener('click', (e) => e.stopPropagation());
+    }
+
+    async function doWalletExport(type, extraParams) {
+        if (!exportBtn || exportBtn.disabled) return;
+        exportWrap?.classList.remove('open');
+
+        const originalHtml = exportBtn.innerHTML;
+        exportBtn.disabled = true;
+        exportBtn.classList.add('loading');
+        exportBtn.innerHTML = `
+            <svg class="spin-icon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg>
+            <span>กำลังเตรียมชีท...</span>
+        `;
+
+        try {
+            // ดึงค่า filter วันที่หากไม่ได้ส่งมาใน extraParams
+            let dateParam = extraParams || '';
+            const selectedDays = document.getElementById('txDateFilterSelect')?.value;
+            if (!dateParam && selectedDays && selectedDays !== 'all') {
+                dateParam = '&days=' + encodeURIComponent(selectedDays);
+            }
+
+            const url = '/pages/dashboard_export.php?type=' + encodeURIComponent(type) + '&scope=user' + dateParam;
+            const res = await fetch(url);
+            if (!res.ok) throw new Error('Export request failed: ' + res.status);
+
+            const disposition = res.headers.get('Content-Disposition') || '';
+            const match = disposition.match(/filename="?([^";]+)"?/);
+            const filename = match ? match[1] : `${type}.xlsx`;
+
+            const blob = await res.blob();
+            const downloadUrl = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = downloadUrl;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(() => {
+                document.body.removeChild(a);
+                window.URL.revokeObjectURL(downloadUrl);
+            }, 1500);
+
+            exportBtn.classList.remove('loading');
+            exportBtn.classList.add('success');
+            exportBtn.innerHTML = `
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>ดาวน์โหลดสำเร็จ!</span>
+            `;
+            setTimeout(() => {
+                exportBtn.classList.remove('success');
+                exportBtn.disabled = false;
+                exportBtn.innerHTML = originalHtml;
+            }, 2500);
+        } catch (err) {
+            console.error('Wallet export error:', err);
+            exportBtn.classList.remove('loading');
+            exportBtn.disabled = false;
+            exportBtn.innerHTML = originalHtml;
+            Swal.fire({
+                icon: 'error',
+                title: 'ส่งออกไม่สำเร็จ',
+                text: 'ไม่สามารถสร้างไฟล์ Statement ได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง',
+                confirmButtonColor: '#115e59'
+            });
+        }
+    }
     </script>
 </body>
 </html>

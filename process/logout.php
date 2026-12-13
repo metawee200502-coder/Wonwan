@@ -16,6 +16,9 @@ if (ini_get('session.use_cookies')) {
     );
 }
 
+// Clear live support token so new logins in the same browser start fresh
+setcookie('wanawan_support_token', '', time() - 42000, '/');
+
 session_destroy();
 header('Location: /pages/login.php');
 exit;

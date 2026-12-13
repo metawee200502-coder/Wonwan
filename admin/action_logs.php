@@ -130,6 +130,22 @@ $adminList = $pdo->query("
             border: 1px solid #c8e6c9;
             display: inline-block;
         }
+        .badge-chat-claim { background: #e0f2fe; color: #0369a1; border-color: #bae6fd; }
+        .badge-chat-reply { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+        .badge-chat-close { background: #f1f5f9; color: #475569; border-color: #cbd5e1; }
+        .chat-target-link {
+            color: #0284c7;
+            text-decoration: none;
+            font-weight: 700;
+            transition: 0.15s;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .chat-target-link:hover {
+            color: #0369a1;
+            text-decoration: underline;
+        }
         .details-text { line-height: 1.5; color: #555; max-width: 400px; white-space: pre-wrap; }
         
         .empty-state { text-align: center; padding: 50px 20px; color: #888; font-size: 15px; }
@@ -184,7 +200,25 @@ $adminList = $pdo->query("
                 <?php if (empty($logs)): ?>
                     <tr><td colspan="6"><div class="empty-state">ไม่พบประวัติการทำรายการ</div></td></tr>
                 <?php else: ?>
-                    <?php foreach($logs as $log): ?>
+                    <?php foreach($logs as $log): 
+                        $badgeClass = 'action-badge';
+                        $badgeLabel = htmlspecialchars($log['action_type']);
+                        $targetHtml = '#' . htmlspecialchars($log['target_id']);
+
+                        if ($log['action_type'] === 'LIVE_CHAT_CLAIM') {
+                            $badgeClass = 'action-badge badge-chat-claim';
+                            $badgeLabel = '🛎️ รับคิว Live Chat';
+                            $targetHtml = '<a href="live_support.php?session_id=' . urlencode($log['target_id']) . '" class="chat-target-link" title="คลิกเพื่อตรวจสอบห้องแชท">💬 Live Chat #' . htmlspecialchars($log['target_id']) . '</a>';
+                        } elseif ($log['action_type'] === 'LIVE_CHAT_REPLY') {
+                            $badgeClass = 'action-badge badge-chat-reply';
+                            $badgeLabel = '💬 ตอบ Live Chat';
+                            $targetHtml = '<a href="live_support.php?session_id=' . urlencode($log['target_id']) . '" class="chat-target-link" title="คลิกเพื่อตรวจสอบห้องแชท">💬 Live Chat #' . htmlspecialchars($log['target_id']) . '</a>';
+                        } elseif ($log['action_type'] === 'LIVE_CHAT_CLOSE') {
+                            $badgeClass = 'action-badge badge-chat-close';
+                            $badgeLabel = '🏁 จบสนทนา Live Chat';
+                            $targetHtml = '<a href="live_support.php?session_id=' . urlencode($log['target_id']) . '" class="chat-target-link" title="คลิกเพื่อตรวจสอบห้องแชท">💬 Live Chat #' . htmlspecialchars($log['target_id']) . '</a>';
+                        }
+                    ?>
                     <tr>
                         <td style="font-weight: 500; color: #00796B;">#<?= $log['log_id'] ?></td>
                         <td>
@@ -195,9 +229,9 @@ $adminList = $pdo->query("
                             </div>
                         </td>
                         <td>
-                            <span class="action-badge"><?= htmlspecialchars($log['action_type']) ?></span>
+                            <span class="<?= $badgeClass ?>"><?= $badgeLabel ?></span>
                         </td>
-                        <td style="font-weight: 600;">#<?= htmlspecialchars($log['target_id']) ?></td>
+                        <td style="font-weight: 600;"><?= $targetHtml ?></td>
                         <td><div class="details-text"><?= htmlspecialchars($log['details']) ?></div></td>
                         <td style="color: #666;"><?= date('d/m/Y H:i', strtotime($log['created_at'])) ?></td>
                     </tr>
