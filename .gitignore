@@ -14,3 +14,4 @@
 /uploads/publisher_documents/*
 /process/uploads/publisher_documents/*
 !.htaccess
+/config/google_books.local.php

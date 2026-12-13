@@ -165,11 +165,14 @@ function isbnFromOpenLibrary(string $isbn): ?array {
 // ─── Google Books (Fallback) ───────────────────────────────────────────────────
 
 function isbnFromGoogleBooks(string $isbn): ?array {
-    $api_key  = 'AIzaSyCpliZ7sPMb5eAd0oW1BMRPMl3lHbmcKEI';
+    // key เก็บใน config/google_books.local.php (ไม่ขึ้น git) ถ้าไม่มีจะเรียกแบบไม่ใช้ key
+    $gbConfigFile = __DIR__ . '/../../config/google_books.local.php';
+    $gbConfig = is_file($gbConfigFile) ? (require $gbConfigFile) : [];
+    $api_key  = is_array($gbConfig) ? trim((string)($gbConfig['api_key'] ?? '')) : '';
     $base_url = "https://www.googleapis.com/books/v1/volumes?q=isbn:{$isbn}";
 
-    // ลอง with key ก่อน
-    $resp  = isbnHttpGet("{$base_url}&key={$api_key}");
+    // ลอง with key ก่อน (ถ้ามี)
+    $resp  = isbnHttpGet($api_key !== '' ? "{$base_url}&key=" . rawurlencode($api_key) : $base_url);
     $gdata = $resp ? json_decode($resp, true) : [];
 
     // ถ้า key หมด quota → ลอง no-key

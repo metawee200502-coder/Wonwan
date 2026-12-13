@@ -1,0 +1,6 @@
+<?php
+// คัดลอกเป็น config/google_books.local.php แล้วใส่ Google Books API key
+// (ไม่ใส่ก็ได้: ระบบจะเรียก Google Books แบบไม่ใช้ key ซึ่งมีโควตาน้อยกว่า)
+return [
+    'api_key' => '',
+];
